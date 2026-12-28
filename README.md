@@ -21,7 +21,7 @@ node tests/ui.mjs phone            # plays the real page; also: desktop
 ```
 
 ## Versions
-`release/1.0` (tag `v1.0`) is the saved first version. Leave it as it is. New work goes to `main` through pull requests.
+Saved versions, left as they are: `release/1.0` (the timed race) and `release/2.0` (obstacle trail, second truck, axle gauge). New work goes to `main` through pull requests.
 
 ## More
 - [Rules and numbers of the game](docs/SPEC.md)
