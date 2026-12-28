@@ -40,7 +40,7 @@
       if(gC>0.){float cv=max(dot(g,v),1e-3),cn=max(dot(g,h),0.),cl=max(dot(g,${f4(SUN)}),0.),F=.04+.96*pow(1.-cv,5.);o*=1.-F*gC;o+=(SUNC*cl*sun*ggx(cl,cv,cn,.006)*(.04+.96*fr)+skyAt(reflect(-v,g),.05)*F*gE*1.7*gO)*gC;}
       return o+gGlow;}`;
   const HEAD = `precision highp float;precision highp int;precision highp sampler2DShadow;uniform vec3 eye;uniform vec4 clk;uniform vec4 carAt;varying vec3 vW;varying vec3 vN;`;
-  const SHARED = ['world', 'view', 'viewProjection', 'eye', 'clk', 'carAt', 'mA', 'mB', 'shK', 'shade', 'sq', 'sqAt', 'sqAx', 'paint', 'lamps', 'mudK'];
+  const SHARED = ['world', 'view', 'viewProjection', 'eye', 'clk', 'carAt', 'mA', 'mB', 'shK', 'shade', 'sq', 'sqAt', 'sqAx', 'paint', 'lamps', 'mudK', 'mudR'];
 
   // ---------- A material: my own shader code dropped into a common frame ----------
   // kind.vert may move p (place) and n (direction); kind.surf sets gA, gR, n ... ; kind.end changes the final colour c
@@ -114,7 +114,7 @@
 
   // ---------- One frame ----------
   function frame(scene, opt) {
-    const G = { noise: noise(), sky: skyTex, eye: [0, 0, 0], clk: [0, 0, 0, 0], carAt: [0, 0, 0, 0], shade: [0, 0], shK: [0, 0, 1, 0], paint: [.6, .3, .1], lamps: [0, 0, 0, 0], mudK: [.16, 0], post: 2, shadows: true }, V3 = (a) => new B.Vector3(a[0], a[1], a[2]);
+    const G = { noise: noise(), sky: skyTex, eye: [0, 0, 0], clk: [0, 0, 0, 0], carAt: [0, 0, 0, 0], shade: [0, 0], shK: [0, 0, 1, 0], paint: [.6, .3, .1], lamps: [0, 0, 0, 0], mudK: [.16, 0], mudR: [.44, 0], post: 2, shadows: true }, V3 = (a) => new B.Vector3(a[0], a[1], a[2]);
     const cam = new B.FreeCamera('eye', B.Vector3.Zero(), scene); cam.minZ = .2; cam.maxZ = 700; cam.inputs.clear(); cam.layerMask = 0x0FFFFFFF & ~(1 << 20); scene.activeCamera = cam; scene.autoClear = true; scene.clearColor = new B.Color4(0, 0, 0, 1); scene.skipPointerMovePicking = true; scene.skipPointerDownPicking = scene.skipPointerUpPicking = true; scene.blockMaterialDirtyMechanism = true; scene.autoClearDepthAndStencil = true;
     // Two views from the sun: one tight round the truck, one wide
     const RA = opt.mobile ? 9 : 11, RB = opt.mobile ? 40 : 56, size = [opt.mobile ? 1024 : 2048, opt.mobile ? 1024 : 2560];
@@ -126,7 +126,7 @@
     G.bind = (e, mesh, k, shadow) => {
       if (k.leaf && !shadow) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       e.setFloat3('eye', ...G.eye); e.setFloat4('clk', ...G.clk); e.setFloat4('carAt', ...G.carAt); if (k.wheel) { const q = mesh?.metadata?.sq; e.setFloat4('sq', ...(q ? q.up : [0, 1, 0, 9])); e.setFloat4('sqAt', ...(q ? q.at : [0, 0, 0, 0])); e.setFloat4('sqAx', ...(q ? q.ax : [1, 0, 0, 0])); }
-      if (shadow) return; e.setMatrix('mA', maps[0].M); e.setMatrix('mB', maps[1].M); e.setFloat4('shK', G.shK[0], G.shK[1], G.shadows ? 1 : 0, 0); e.setDepthStencilTexture('shA', maps[0].t); e.setDepthStencilTexture('shB', maps[1].t); if (k.ground) e.setFloat2('shade', ...G.shade); if (k.car) { e.setFloat3('paint', ...G.paint); e.setFloat4('lamps', ...G.lamps); e.setFloat2('mudK', ...G.mudK); }
+      if (shadow) return; e.setMatrix('mA', maps[0].M); e.setMatrix('mB', maps[1].M); e.setFloat4('shK', G.shK[0], G.shK[1], G.shadows ? 1 : 0, 0); e.setDepthStencilTexture('shA', maps[0].t); e.setDepthStencilTexture('shB', maps[1].t); if (k.ground) e.setFloat2('shade', ...G.shade); if (k.car) { e.setFloat3('paint', ...G.paint); e.setFloat4('lamps', ...G.lamps); e.setFloat2('mudK', ...G.mudK); e.setFloat2('mudR', ...G.mudR); }
     };
     function aimSun(x, y, z, fx, fz) { maps.forEach((m, i) => { const ah = i ? m.r * .55 : 1.2, k = m.r * 2 / m.px * 4, a = [x + fx * ah, y, z + fz * ah].map(v => Math.round(v / k) * k); if (i) G.shade = [a[0], a[2]]; m.c.position.set(a[0] + SUN[0] * 110, a[1] + SUN[1] * 110, a[2] + SUN[2] * 110); m.c.setTarget(V3(a)); m.c.computeWorldMatrix(true); m.c.getViewMatrix(true).multiplyToRef(m.c.getProjectionMatrix(true), m.M); m.at = a; }); }
 

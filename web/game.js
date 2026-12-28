@@ -27,7 +27,8 @@
   }
   const stars = n => '★★★☆☆☆'.slice(3 - n, 6 - n);
   function pick(step) { save.truck = list[(list.indexOf(truck()) + step + list.length) % list.length].id; keep(); seat(); title(); }
-  let seat = () => { car = Car.create(w, w.START, truck()); stage.setCar(car.sp, colour()); reset(); }
+  let seat = () => { car = Car.create(w, w.START, truck()); stage.setCar(car.sp, colour()); reset(); show(); }
+  const SHOW = () => trail() ? 62 : 190, show = () => { if (game.mode === 'race' || game.mode === 'count') return; Car.place(car, SHOW()); for (let i = 0; i < 140; i++) Car.step(car, { throttle: 0, brake: 0, steer: .35, hand: true }, DT); stage.snap(); }; // on the title it stands among the trees
   async function event(c) {
     if (c === save.course && w && w.course === c) return; save.course = c; keep(); title(); $('go').disabled = true; $('go').textContent = 'Building the course…'; game.mode = 'load'; await new Promise(r => setTimeout(r, 60)); raise(); game.mode = 'title'; $('go').disabled = false; $('go').textContent = 'Drive';
   }
@@ -60,7 +61,7 @@
   }
   function pause() { if (game.mode !== 'race' && game.mode !== 'count') return; game.was = game.mode; game.mode = 'pause'; Sound.silence(); panel('Paused', fmt(game.t), trail() ? game.done + ' of ' + w.obs.length + ' obstacles done.' : 'The clock is stopped.', 'Resume'); }
   function resume() { game.mode = game.was; $('panel').hidden = true; last = 0; document.activeElement?.blur(); }
-  function home() { $('panel').hidden = $('hud').hidden = true; $('title').hidden = false; game.mode = 'title'; Sound.silence(); reset(); title(); }
+  function home() { $('panel').hidden = $('hud').hidden = true; $('title').hidden = false; game.mode = 'title'; Sound.silence(); reset(); show(); title(); }
   const delta = d => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(1), pct = v => Math.round(v * 100) + '%';
   function panel(h, t, sub, go) {
     $('phead').textContent = h; $('ptime').textContent = t; $('psub').textContent = sub; $('pgo').textContent = go; $('pagain').hidden = go !== 'Resume'; const ref = game.mode === 'done' ? game.old : best();

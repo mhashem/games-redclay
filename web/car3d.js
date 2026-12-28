@@ -6,8 +6,8 @@
   // 4 headlamp, 5 amber, 6 rubber, 7 inside the cabin, 8 bare or cast metal, 9 cloth, 10 lit screen
   const MATS = {
     paint: ['#ffffff', .46, .1, .9, 1, 1], roof: ['#d9d2bd', .46, 0, .8, .55, 0], trim: ['#1a1b1a', .74, 0, 0, .85, 0], gloss: ['#0b0c0c', .22, 0, .5, .8, 0], rubber: ['#151514', .92, 0, 0, 1.2, 6], frame: ['#1c1c1a', .58, .25, 0, 1.05, 8], castiron: ['#3a3835', .72, .6, 0, 1.05, 8],
-    steel: ['#8d8f8c', .40, .9, 0, .8, 8], satin: ['#55585a', .36, .85, 0, .75, 8], rim: ['#26282a', .40, .7, .15, 1.15, 8], alloy: ['#a9aaa5', .36, .85, .1, 1.15, 8], bead: ['#9a9c98', .34, .92, 0, 1.15, 8], coil: ['#a3271a', .5, .1, .3, .5, 0], damper: ['#c2c4c4', .28, .9, 0, .5, 8], chrome: ['#d0d2d0', .10, 1, 0, .25, 0], mirror: ['#dfe4e6', .04, 1, 0, .1, 0],
-    red: ['#6a0a06', .16, 0, .9, .4, 2], reverse: ['#c9cccb', .14, .1, .9, .4, 3], lamp: ['#dfe5e6', .10, .35, .9, .35, 4], amber: ['#b04a0a', .16, 0, .9, .4, 5], orange: ['#c4470d', .55, 0, 0, .7, 0], rope: ['#b9772a', .9, 0, 0, .6, 9], hook: ['#8c1a12', .45, .2, .3, .6, 8],
+    steel: ['#8d8f8c', .40, .9, 0, .8, 8], satin: ['#55585a', .36, .85, 0, .75, 8], rim: ['#3a3c3e', .38, .75, .15, 1.15, 8], alloy: ['#a9aaa5', .36, .85, .1, 1.15, 8], bead: ['#9a9c98', .34, .92, 0, 1.15, 8], coil: ['#a3271a', .5, .1, .3, .5, 0], damper: ['#c2c4c4', .28, .9, 0, .5, 8], chrome: ['#d0d2d0', .10, 1, 0, .25, 0], mirror: ['#dfe4e6', .04, 1, 0, .1, 0],
+    red: ['#6a0a06', .16, 0, .9, .4, 2], reverse: ['#c9cccb', .14, .1, .9, .4, 3], lamp: ['#c9d0d2', .10, .9, .9, .35, 4], drl: ['#e8eef0', .2, 0, .5, .2, 11], amber: ['#b04a0a', .16, 0, .9, .4, 5], orange: ['#c4470d', .55, 0, 0, .7, 0], rope: ['#b9772a', .9, 0, 0, .6, 9], hook: ['#8c1a12', .45, .2, .3, .6, 8],
     seam: ['#050505', .95, 0, 0, .3, 0], seat: ['#2c2a27', .82, 0, 0, 0, 7], dash: ['#1d1d1c', .80, 0, 0, 0, 7], skin: ['#a0694a', .52, 0, 0, 0, 7], shirt: ['#55654c', .92, 0, 0, 0, 9], jeans: ['#26313f', .95, 0, 0, 0, 9], hair: ['#1c130d', .8, 0, 0, 0, 7], belt: ['#17181a', .6, 0, 0, 0, 7], screenOn: ['#0a1c26', .2, 0, .4, 0, 10], green: ['#3d4a2b', .7, 0, 0, .5, 0], canvas: ['#7d6d4a', .98, 0, 0, .4, 9], canvasM: ['#7d6d4a', .98, 0, 0, .4, 9], shell: ['#1f2122', .42, 0, .3, .35, 0],
     glass: ['#0a1210', .045, 0, 0, .55, 0], screen: ['#0a1210', .045, 0, 0, .55, 0], glassback: ['#070808', .25, 0, .4, .4, 0]
   };
@@ -19,23 +19,25 @@
     const flat = 'uniform vec4 sq,sqAt,sqAx;', press = 'if(sq.w<8.){vec3 r=w.xyz-sqAt.xyz;float b=-dot(r,sq.xyz),o=b-sq.w,x=dot(r,sqAx.xyz);float near=smoothstep(-.16,0.,o)*sqAt.w;w.xyz+=sqAx.xyz*sign(x)*near*.55*smoothstep(.05,.12,abs(x));if(o>0.)w.xyz+=sq.xyz*o;}';
     const vert = '\n#ifndef SHADOW\nvP=p;vL=n;vH=hue;vF=feel;\n#endif\n';
     // Clay cakes on from the sills up, behind the wheels and by chance; it has thickness, dries pale and hides what is under it
-    const DIRT = `uniform vec2 mudK;vec3 dirtC;float dirt(vec3 P,vec3 L,float stick,float up){vec4 a=TRI(nz,P,.47),b=TRI(nz,P,2.1);vec4 d=TRI(nz,P,6.3);float wheel=step(1.05,stick);
-      float h=mix(smoothstep(1.15,-.30,P.y+(a.g-.5)*.8),.9,wheel);float k=(h*1.45+smoothstep(1.7,2.3,P.z)*.32*(1.-wheel)+mudK.x*.6-.42)*(.3+mudK.x*1.3)*(.45+a.g*.6+b.a*.45);k=smoothstep(.22,.82,k+(d.g-.5)*.34*smoothstep(.02,.4,k)+(b.b-.5)*.22);
-      float spots=smoothstep(.70,.76,d.a+(b.g-.5)*.3)*smoothstep(.9,.0,P.y)*smoothstep(.1,.5,mudK.x+.15);k=max(k,spots*.8);float film=mudK.x*(.16+.34*smoothstep(.4,1.,up))*(.4+a.r*.8);vec3 m=TRI(tMud,P,.9).rgb;
-      dirtC=mix(vec3(.30,.155,.082),m*vec3(1.2,.72,.5),.55)*(.72+.6*d.g)*(1.-.5*mudK.y);return clamp(max(k,film)*min(stick,1.),0.,1.);}`;
-    const TRI = '#define TRI(t,p,s) (texture2D(t,(p).zy*(s))*gW.x+texture2D(t,(p).xz*(s))*gW.y+texture2D(t,(p).xy*(s))*gW.z)\nvec3 gW;';
+    const DIRT = `uniform vec2 mudK;vec3 dirtC;float dirt(vec3 P,vec3 L,float stick,float up){vec4 a=TRI(nz,P,.31),b=TRI(nz,P,1.7),d=TRI(nz,P,5.3);float wheel=step(1.05,stick),D=mudK.x;
+      vec4 e=TRI(nz,P,11.);float grain=clamp((d.a*.40+e.a*.22+d.b*.22+b.a*.16-.5)*2.3+.5,0.,1.),line=P.y+(a.g-.5)*.55+(b.g-.5)*.16;
+      // how likely each spot is to have been hit: thick at the sills and behind the wheels, thinning out upwards
+      float body=smoothstep(.85,-.25,line)*(.34+.95*D)+smoothstep(1.6,2.4,P.z)*(.10+.35*D)-.10,rr=length(P.yz),tread=.34+.62*D-.20*smoothstep(.0,.012,rr-mudR.x)*(1.-D)+(a.r-.5)*.30+(b.g-.5)*.22;float p=clamp(mix(body,tread,wheel),0.,1.);
+      float k=smoothstep(1.-p-.18,1.-p+.18,grain)*smoothstep(.02,.12,p);k=mix(k,clamp(tread*(.75+.5*grain)+smoothstep(.75,1.,D)*.3,0.,1.),wheel);float film=(D*.55+.10)*(.45+.55*max(smoothstep(.4,1.,up),smoothstep(1.3,.0,P.y)))*(.55+.6*a.r);k=max(k,film*mix(1.,1.5,wheel));
+      vec3 m=TRI(tMud,P,.9).rgb;dirtC=mix(vec3(.33,.175,.095),m*vec3(1.25,.78,.55),.45)*(.80+.4*d.g)*(1.-.5*mudK.y);return clamp(k*min(stick,1.),0.,1.);}`;
+    const TRI = 'uniform vec2 mudR;\n#define TRI(t,p,s) (texture2D(t,(p).zy*(s))*gW.x+texture2D(t,(p).xz*(s))*gW.y+texture2D(t,(p).xy*(s))*gW.z)\nvec3 gW;';
     const RELIEF = 'vec3 relief(vec3 n,float h){vec3 a=dFdx(vW),b=dFdy(vW);vec3 r=cross(b,n),s=cross(n,a);float d=dot(a,r);return normalize(abs(d)*n-sign(d)*(dFdx(h)*r+dFdy(h)*s));}';
     const kit = { attr, vary, vert, vhead: flat, vend: press, car: true, wheel: true, tex: { tMud: tex.mud_c } };
     const solid = make.material('truck', { ...kit, two: true, head: 'uniform vec3 paint;uniform vec4 lamps;' + TRI + '\n' + DIRT + RELIEF, surf: `
       gW=pow(abs(vL),vec3(4.));gW/=gW.x+gW.y+gW.z;int kd=int(vH.a+.5);gA=vH.rgb;gR=vF.x;gM=vF.y;gC=vF.z;float rel=0.;vec4 fine=TRI(nz,vP,11.);
-      if(kd==1){float fr=pow(1.-max(dot(n,v),0.),2.);gA*=paint*(1.-.25*fr);vec4 fl=texture2D(nz,vP.zy*23.+vP.x*17.);gM=.22;gR=.40+.12*fl.a;gA*=.88+.24*fl.b;g=normalize(g+(TRI(nz,vP,5.).rgb-.5)*.010);}
+      if(kd==1){float fr=pow(1.-max(dot(n,v),0.),2.);gA*=paint*(1.-.25*fr);gM=.18;gR=.42;gE=.8;g=normalize(g+(TRI(nz,vP,4.).rgb-.5)*.0035);}
       else if(kd==6){rel=(fine.g+fine.a*.6)*.0009;gA*=.8+.5*fine.b;}
       else if(kd==8){gR=clamp(gR+(fine.g-.5)*.30,.06,1.);gA*=.82+.36*fine.b;rel=fine.a*.0002;}
       else if(kd==9){float t=sin(vP.x*1500.)*sin(vP.y*1500.+vP.z*1500.);rel=t*.0002+fine.g*.0012;gA*=.85+.3*fine.b;gO=.55;}
       else if(kd==7){gO=.34;rel=fine.g*.0004;}
       else if(kd==2){gGlow=vec3(1.,.045,.012)*(.10+lamps.x*(4.+3.*max(dot(n,v),0.)));n=normalize(n+.12*vec3(sin(vP.x*420.),sin(vP.y*420.),0.));}
       else if(kd==3){gGlow=vec3(1.,.95,.86)*lamps.y*5.;n=normalize(n+.1*vec3(sin(vP.x*300.),0.,0.));}
-      else if(kd==4)gGlow=vec3(1.,.97,.9)*lamps.z*3.;else if(kd==5)gGlow=vec3(1.,.35,.03)*(.05+lamps.w*3.);else if(kd==10)gGlow=mix(vec3(.02,.10,.16),vec3(.5,.62,.6),smoothstep(.62,.7,texture2D(nz,vP.xy*3.).g))*.5;
+      else if(kd==4){gGlow=vec3(1.,.97,.9)*lamps.z*3.;n=normalize(n+.22*vec3(sin(vP.x*260.),sin(vP.y*260.),0.));gE=1.;}else if(kd==11)gGlow=vec3(.9,.96,1.)*(.32+lamps.z*3.);else if(kd==5)gGlow=vec3(1.,.35,.03)*(.05+lamps.w*3.);else if(kd==10)gGlow=mix(vec3(.02,.10,.16),vec3(.5,.62,.6),smoothstep(.62,.7,texture2D(nz,vP.xy*3.).g))*.5;
       float up=normalize(vN).y,k=dirt(vP,vL,vF.w,up);if(vF.w>.05){rel+=k*.0035+k*fine.a*.0016;gA=mix(gA,dirtC,k*.95);gR=mix(gR,mix(.93,.34,mudK.y*(.4+.6*fine.g)),k);gM*=1.-k;gC*=1.-smoothstep(.1,.5,k);gGlow*=1.-k*.75;}
       gO*=mix(.42,1.,smoothstep(-.75,.35,up));n=relief(n,rel);` });
     const glass = make.material('glass', { ...kit, blend: 1, noShadow: true, two: true, head: TRI + '\n' + DIRT, surf: `gW=pow(abs(vL),vec3(4.));gW/=gW.x+gW.y+gW.z;gA=vH.rgb;gR=vF.x;gO=1.;gE=.62;float k=dirt(vP,vL,.62,0.)*.75;
@@ -48,12 +50,12 @@
   }
 
   // Lettering: our own names, number plates and the writing on the tyres, all on one sheet
-  let sheetT = null; const SPOT = { plate: [0, 0, 512, 128], plate2: [512, 0, 512, 256], ridge: [0, 128, 512, 64], atlas: [0, 192, 512, 80], mesa: [0, 272, 512, 80], tyre: [0, 384, 2048, 72] };
+  let sheetT = null; const SPOT = { plate: [0, 0, 512, 128], plate2: [512, 0, 512, 256], ridge: [0, 128, 512, 64], atlas: [0, 192, 512, 80], mesa: [0, 272, 512, 80], tyre: [0, 384, 2048, 72] }, SIZES = ['ridge', 'atlas', 'mesa', 'clay'];
   function decals() {
-    if (sheetT) return sheetT; const t = sheetT = new B.DynamicTexture('ink', { width: 2048, height: 512 }, GPU.noise().getScene(), true), g = t.getContext(); g.clearRect(0, 0, 2048, 512); const f = (s, w = 700) => `${w} ${s}px "Saira Condensed","Arial Narrow",sans-serif`;
+    if (sheetT) return sheetT; const t = sheetT = new B.DynamicTexture('ink', { width: 2048, height: 1024 }, GPU.noise().getScene(), true), g = t.getContext(); g.clearRect(0, 0, 2048, 1024); const f = (s, w = 700) => `${w} ${s}px "Saira Condensed","Arial Narrow",sans-serif`;
     const plate = (x, y, w, h, s, z) => { g.fillStyle = '#e6e3d8'; g.fillRect(x, y, w, h); g.strokeStyle = '#23231f'; g.lineWidth = 8; g.strokeRect(x + 10, y + 10, w - 20, h - 20); g.fillStyle = '#23231f'; g.font = f(z); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x + w / 2, y + h / 2 + z * .04); }; plate(0, 0, 512, 128, 'RED CLAY', 88); plate(512, 0, 512, 256, 'RCR 24', 150);
     g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [n, y, h] of [['RIDGE', 128, 64], ['ATLAS', 192, 80], ['MESA', 272, 80]]) { g.font = f(h * .92); if ('letterSpacing' in g) g.letterSpacing = h * .32 + 'px'; g.fillStyle = '#c9cbc8'; g.fillText(n, 256 + h * .16, y + h * .53); } if ('letterSpacing' in g) g.letterSpacing = '6px';
-    g.fillStyle = '#bdbbb2'; g.font = f(60); g.fillText('RED CLAY  M/T', 512, 422); g.font = f(40, 600); g.fillText('37x12.50R17LT', 1140, 422); g.font = f(60); g.fillText('RED CLAY  M/T', 1640, 422); t.update(true); t.anisotropicFilteringLevel = 8; return t;
+    g.fillStyle = '#bdbbb2'; SIZES.forEach((id, k) => { const y = 422 + k * 80; g.font = f(60); g.fillText('RED CLAY  M/T', 512, y); g.font = f(40, 600); g.fillText(Vehicles[id].tyre.size, 1076, y); g.font = f(60); g.fillText('RED CLAY  M/T', 1640, y); }); t.update(true); t.anisotropicFilteringLevel = 8; return t;
   }
 
   function build(sp, scene, M) {
@@ -76,7 +78,7 @@
     const loft = (R, seg, mat) => { const g = G.sheet((u, v) => { const r = R[Math.round(v * (R.length - 1))], a = -u * G.TAU, c = Math.cos(a), s = Math.sin(a), k = 2 / (r[5] || 2); return [(r[3] || 0) + Math.sign(c) * Math.abs(c) ** k * r[1], r[0], (r[4] || 0) + Math.sign(s) * Math.abs(s) ** k * r[2]]; }, seg, R.length - 1); const cap = (r, up) => { const c = g.p.length / 3, s = up ? (R.length - 1) * (seg + 1) : 0; g.p.push(r[3] || 0, r[0], r[4] || 0); g.n.push(0, up ? 1 : -1, 0); for (let i = 0; i < seg; i++) g.i.push(...(up ? [c, s + i, s + i + 1] : [c, s + i + 1, s + i])); }; cap(R[0], false); cap(R[R.length - 1], true); add(g.soft(38), mat); };
     class Path { constructor() { this.p = []; } moveTo(x, y) { this.lineTo(x, y); } lineTo(x, y) { const l = this.p[this.p.length - 1]; if (!l || Math.hypot(l[0] - x, l[1] - y) > .003) this.p.push([x, y]); } quadraticCurveTo(a, b, x, y) { const [s, t] = this.p[this.p.length - 1]; for (let k = 1; k <= 14; k++) { const u = k / 14, w = 1 - u; this.lineTo(w * w * s + 2 * w * u * a + u * u * x, w * w * t + 2 * w * u * b + u * u * y); } } absarc(x, y, r, a, b) { for (let k = 0; k <= 26; k++) { const t = a + (b - a) * k / 26; this.lineTo(x + Math.cos(t) * r, y + Math.sin(t) * r); } } }
     const slab = (draw, w, mat, bevel, bend) => { const s = new Path(); draw(s); const l = s.p, a = l[0], b = l[l.length - 1]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < .004) l.pop(); const g = G.slab(l, w, bevel).rotateY(HP); if (bend) g.each((x, y, z) => [x * bend(y, z), y, z]); add(g.soft(34), mat); };
-    const label = (name, x, y, z, w, h, ry = 0) => { const [a, b, c, d] = SPOT[name], g = G.plane(w, h); g.u = [0, 0, 1, 0, 0, 1, 1, 1].map((v, i) => i % 2 ? 1 - (b + (1 - v) * d) / 512 : (a + v * c) / 2048); const f = g.flat(); if (ry) f.rotateY(ry); f.translate(x, y, z); const n = f.count; bins.print.push({ g: f, hue: new Array(n * 4).fill(1), feel: Array.from({ length: n * 4 }, (_, i) => i % 4 === 3 ? .6 : .5) }); };
+    const label = (name, x, y, z, w, h, ry = 0) => { const [a, b, c, d] = SPOT[name], g = G.plane(w, h); g.u = [0, 0, 1, 0, 0, 1, 1, 1].map((v, i) => i % 2 ? 1 - (b + (1 - v) * d) / 1024 : (a + v * c) / 2048); const f = g.flat(); if (ry) f.rotateY(ry); f.translate(x, y, z); const n = f.count; bins.print.push({ g: f, hue: new Array(n * 4).fill(1), feel: Array.from({ length: n * 4 }, (_, i) => i % 4 === 3 ? .6 : .5) }); };
     const shackle = (x, y, z, s) => { box(.03, .09, .06, 'frame', x, y, z + s * .025, 0, 0, 0, .006); add(G.torus(.034, .0105, 8, 20, Math.PI * 1.25), 'hook', x, y - .012, z - s * .028, 0, HP, 0); cyl(.011, .011, .085, 'satin', x, y, z, 0, 0, HP, 8); };
     const hook = (x, y, z) => { add(G.torus(.034, .012, 8, 20, Math.PI * 1.45), 'hook', x, y, z, 0, 0, -2.2); cyl(.014, .012, .05, 'hook', x + .002, y + .048, z); };
 
@@ -99,7 +101,7 @@
     function tyre(side) {
       const w = Ws / 2, H = Ro - r0, prof = [[r0 + .004, -.80], [r0 + H * .10, -.86], [r0 + H * .28, -.955], [r0 + H * .48, -1], [r0 + H * .66, -.985], [r0 + H * .82, -.93], [Rb - .016, -.885], [Rb - .002, -.82], [Rb, -.70], [Rb + .003, -.3]]; const all = [...prof, ...prof.slice().reverse().map(([r, x]) => [r, -x])].map(([r, x]) => [r, x * w]); add(G.lathe(all, 72), 'rubber', 0, 0, 0, 0, 0, HP);
       const n = Math.round(Ro * G.TAU / (T.bead ? .128 : .108)), p = G.TAU / n, dc = Ro * p, h = Ro - Rb; for (let i = 0; i < n; i++) { const a = i * p, L = i % 2; for (const e of [-1, 1]) { const b = a + (e > 0 ? p * .5 : 0); chunk(w * .40, h, dc * .60, e * w * .20, b, e * .42, 'rubber'); chunk(w * .20, h * .95, dc * .34, e * w * .50, b + p * .42, e * -.25, 'rubber'); chunk(w * (L ? .40 : .33), h + .002, dc * .62, e * w * (L ? .775 : .74), b, e * .06, 'rubber', Rb - .003, e * -.04); chunk(.016, H * (L ? .30 : .20), dc * .50, e * w * .925, b, 0, 'rubber', Rb - H * (L ? .30 : .22), e * -.16, .8); } }
-      for (const r of [r0 + H * .16, r0 + H * .62]) add(G.torus(r, .0045, 6, 72), 'rubber', side * w * (r > r0 + H * .4 ? .985 : .90), 0, 0, 0, HP); { const f = G.sheet((u, v) => { const a = u * G.TAU, r = r0 + H * (.24 + .34 * v); return [side * (w * (.945 + .062 * Math.sin(v * 2.4)) + .003), Math.cos(a) * r, -side * Math.sin(a) * r]; }, 72, 3, false); f.u = f.u.map((v, i) => i % 2 ? 1 - (384 + (1 - v) * 72) / 512 : (v * 1.0)); const g = f.flat(), m = g.count; bins.print.push({ g, hue: new Array(m * 4).fill(1), feel: Array.from({ length: m * 4 }, (_, i) => i % 4 === 3 ? 1.2 : .8) }); }
+      for (const r of [r0 + H * .16, r0 + H * .62]) add(G.torus(r, .0045, 6, 72), 'rubber', side * w * (r > r0 + H * .4 ? .985 : .90), 0, 0, 0, HP); { const f = G.sheet((u, v) => { const a = u * G.TAU, r = r0 + H * (.24 + .34 * v); return [side * (w * (.945 + .062 * Math.sin(v * 2.4)) + .003), Math.cos(a) * r, -side * Math.sin(a) * r]; }, 72, 3, false); f.u = f.u.map((v, i) => i % 2 ? 1 - (386 + SIZES.indexOf(sp.id) * 80 + (1 - v) * 72) / 1024 : (v * 1.0)); const g = f.flat(), m = g.count; bins.print.push({ g, hue: new Array(m * 4).fill(1), feel: Array.from({ length: m * 4 }, (_, i) => i % 4 === 3 ? 1.2 : .8) }); }
     }
     function rim(o) { // o: which side faces out
       const w = Ws / 2 * .80, R = r0; if (sp.id === 'ridge') {
