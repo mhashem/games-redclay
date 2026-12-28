@@ -1,0 +1,13 @@
+// The geometry kit: every closed shape must be watertight, face outwards and have the size asked for.
+const test=require('node:test'),A=require('node:assert');const {GEO:G}=require('../web/geo.js');
+const volume=g=>{const {p}=g.flat();let v=0;for(let i=0;i<p.length;i+=9)v+=(p[i]*(p[i+4]*p[i+8]-p[i+5]*p[i+7])-p[i+1]*(p[i+3]*p[i+8]-p[i+5]*p[i+6])+p[i+2]*(p[i+3]*p[i+7]-p[i+4]*p[i+6]))/6;return v};
+const facing=g=>{const {p,n}=g.flat();let bad=0,all=0;for(let i=0;i<p.length;i+=9){const u=G.V(p[i+3]-p[i],p[i+4]-p[i+1],p[i+5]-p[i+2]),v=G.V(p[i+6]-p[i],p[i+7]-p[i+1],p[i+8]-p[i+2]),f=u.cross(v),a=f.length();if(a<1e-9)continue;all++;if(f.dot(G.V(n[i]+n[i+3]+n[i+6],n[i+1]+n[i+4]+n[i+7],n[i+2]+n[i+5]+n[i+8]))<0)bad++}return bad/all};
+const near=(a,b,t=.03)=>A.ok(Math.abs(a/b-1)<t,a+' vs '+b);
+test('solid shapes have the right volume and face outwards',()=>{
+  near(volume(G.box(1,2,3)),6);near(volume(G.box(1,2,3,.05)),6);near(volume(G.sphere(1,48,32)),4.18879);near(volume(G.cylinder(.5,.5,2,64)),Math.PI/2);near(volume(G.torus(1,.25,24,64)),2*Math.PI**2*.0625);
+  near(volume(G.tube(G.curve([[0,0,0],[0,1,0],[0,2,0]]),20,.2,32,true)),Math.PI*.04*2);near(volume(G.slab([[0,0],[2,0],[2,1],[1,1],[1,2],[0,2]],.5)),1.5);near(volume(G.slab([[0,0],[2,0],[2,1],[0,1]],.5,.02)),1,.03);
+  for(const g of [G.box(1,2,3),G.box(1,2,3,.05),G.sphere(1),G.cylinder(.5,.4,2),G.torus(1,.25),G.tube(G.curve([[0,0,0],[1,1,0],[2,1,1]]),20,.1,8,true),G.slab([[0,0],[2,0],[2,1],[1,1],[1,2],[0,2]],.5,.03),G.lathe([[1,-.5],[1,.5]])])A.ok(facing(g)<.001,facing(g))});
+test('turning, moving and resizing keep a shape solid, even mirrored',()=>{const g=G.box(1,2,3,.05).rotateX(.4).rotateY(1).scale(-1,1,2).translate(5,0,0);near(volume(g),12);A.ok(facing(g)<.001)});
+test('quaternions agree with matrices',()=>{const q=new G.Quaternion().setFromEuler({x:.3,y:-1.1,z:.7}),v=G.V(1,2,3).applyQuaternion(q),m=new G.Matrix4().compose(G.V(0,0,0),q,G.V(1,1,1)).e;for(const [k,a] of ['x','y','z'].entries())A.ok(Math.abs(v[a]-(m[k]+2*m[k+4]+3*m[k+8]))<1e-9);const u=G.V(0,1,0).applyQuaternion(new G.Quaternion().setFromUnitVectors(G.V(0,1,0),G.V(1,0,0)));A.ok(Math.abs(u.x-1)<1e-9)});
+test('outlines are cut into triangles that cover them exactly',()=>{for(let k=0;k<40;k++){const n=5+k,P=Array.from({length:n},(_,i)=>{const a=i/n*6.2832,r=1+.5*Math.sin(i*2.3+k);return[r*Math.cos(a),r*Math.sin(a)]}),area=P.reduce((s,a,i)=>{const b=P[(i+1)%n];return s+(a[0]*b[1]-b[0]*a[1])/2},0),t=G.ears(P).reduce((s,[a,b,c])=>s+((P[b][0]-P[a][0])*(P[c][1]-P[a][1])-(P[b][1]-P[a][1])*(P[c][0]-P[a][0]))/2,0);near(t,area,1e-6)}});
+test('colours turn into light the way screens do',()=>{const c=new G.Color('#808080');near(c.r,.2159,.01);A.equal(new G.Color('#ffffff').g,1)});
