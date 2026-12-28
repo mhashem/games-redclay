@@ -1,6 +1,6 @@
 # Photo scans
 
-All scans are from [Poly Haven](https://polyhaven.com), released under CC0 (public domain): free to use, change and sell with no credit required. They were fetched from the `zuujis-cc0` mirror on GitHub. Everything else (vehicle, course, gates, sound) is made by our own code.
+All scans are from [Poly Haven](https://polyhaven.com), released under CC0 (public domain): free to use, change and sell with no credit required. They were fetched from the `zuujis-cc0` mirror on GitHub. Everything else (trucks, driver, tyres, course, gates, sound) is made by our own code.
 
 | In the game | Poly Haven scans |
 |---|---|
@@ -15,4 +15,4 @@ All scans are from [Poly Haven](https://polyhaven.com), released under CC0 (publ
 ## Rebuilding
 `npm ci`, then `tools/bake/fetch.sh` and `tools/bake/build.sh`. Checked for 1.0: every file comes out identical except `cards_c.webp` and `cards_n.webp`, which differ very slightly between compilers. Only commit the result if you meant to change the art.
 
-Fonts: Saira Condensed and Saira Stencil One, from Google Fonts. 3D library: Three.js 0.160.0 (MIT).
+Fonts: Saira Condensed and Saira Stencil One, from Google Fonts. 3D library: Babylon.js 9.38.1 (Apache 2.0). Physics: Jolt 1.1.2, JavaScript build (MIT).

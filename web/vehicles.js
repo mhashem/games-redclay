@@ -85,7 +85,7 @@
   // As built: portal boxes at all four wheels (axles sit 98.6 mm above the wheel centres and gear down 1.22 once more), 37-inch tyres
   const atlas = {
     ...atlasStock, id: 'atlas', name: 'Atlas 3.5TT Portal', kind: 'Built full-size wagon on portals and 37s', specs: [['Power', '409 hp'], ['Torque', '650 Nm'], ['Tyres', '37 in'], ['Weight', '2,830 kg']],
-    medals: [180, 200, 235], paints: ['#c8c2b0', '#4a5240', '#1d1f21', '#7a1f1a'],
+    medals: [190, 212, 250], paints: ['#c8c2b0', '#4a5240', '#1d1f21', '#7a1f1a'],
     mass: 2905, sprung: 2345, I: [6500, 6800, 1350], track: 0.9025, R: 0.4635, cg: 0.205, axleY: -0.25,
     front: { ...atlasStock.front, m: 240, I: 240 * 0.9025 ** 2, base: 0.9025, spring: 39000, bump: 3000, rebound: 5200, up: 0.12, down: 0.13, sway: 15000, shaft: 5200 * 1.22, blow: 60000 },
     rear: { ...atlasStock.rear, m: 320, I: 320 * 0.66 ** 2, spring: 37000, bump: 2800, rebound: 4800, up: 0.13, down: 0.19, sway: 4000, shaft: 9500 * 1.22, blow: 64000, diff: { x: 0, r: 0.15, up: 0.0986 } },

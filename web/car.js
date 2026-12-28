@@ -237,7 +237,7 @@
     const e = lim - v; c.apI = clamp((c.apI || 0) + e * 0.0035, 0, w.obs.length ? 0.75 : 0); if (e < -0.8) c.apI *= 0.97;
     const strain = Math.max(c.stress[0], c.stress[1]), ease = w.obs.length && !how.blind ? clamp((1.02 - strain) * 3, 0.15, 1) : 1; if (ease < 1) c.apI *= 0.985; // a careful driver watches the axle gauge
     const spin = w.obs.length && !how.blind ? clamp(1.25 - c.slip / 4, 0.3, 1) : 1; if (spin < 1) c.apI *= 0.99; // and does not let the tyres spin away
-    return { throttle: ease * spin * clamp(e * (w.obs.length ? 0.22 : 0.7) + c.apI, 0, how.gas || 1), brake: clamp((-e - (c.low ? 0.25 : 0.6)) * 0.5, 0, 1), steer, hand: false, mode: how.mode || (low ? '4L' : c.low && Math.abs(c.vf) > P.lowBelow ? '4L' : back), lock: how.lock ?? (tries ? P.lockers.length : 1) };
+    return { throttle: ease * spin * clamp(e * (w.obs.length ? 0.22 : 0.7) + c.apI, 0, how.gas || 1), brake: clamp((-e - (c.low ? 0.25 : 0.6)) * 0.5, 0, 1), steer, hand: false, mode: how.mode || (low ? '4L' : c.low && Math.abs(c.vf) > P.lowBelow ? '4L' : back), lock: how.lock ?? (tries ? P.lockers.length : w.obs.length || low || !P.centre ? 1 : 0) }; // on a fast road the centre stays open, or the front pushes wide
   }
   root.Car = { create, place, step, setMode, setPsi, crawl, CRAWL, autopilot };
 })(typeof module === 'object' ? module.exports : window);
