@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Red Clay Run</title>
+<meta name="claude:search" content="A 3D off-road racing game against the clock, built with Three.js. You drive one yellow 4x4, seen from behind, down a winding red dirt road through dense jungle, through mud, rock gardens, cross-axle ruts and streams. Realistic look from photo-scanned ground and plants, and simulated solid axles, springs, tyres, gearbox, low range and diff locks. Time trial with keyboard and touch controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira+Stencil+One&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fbf0d2;--leaf:#12301f;--leaf2:#1d4a2c;--sun:#f3ae24;--clay:#b5441f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#24401f;color:var(--cream);font:600 17px/1.35 "Saira Condensed","Arial Narrow",sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+.cta{background:var(--sun);color:#1b2412;font-weight:700;font-size:24px;padding:12px 34px;min-height:56px;border-radius:4px;box-shadow:0 4px 0 #a86a0c}
+.cta:active{transform:translateY(3px);box-shadow:0 1px 0 #a86a0c}.cta:disabled{background:#cfc49a;box-shadow:none;cursor:default}
+.flat{background:var(--leaf2);padding:10px 22px;min-height:48px;border-radius:4px;font-size:19px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="view" aria-label="The race, seen from behind the 4x4"></canvas>
+
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,5vw,56px);background:linear-gradient(90deg,rgba(12,30,18,.80),rgba(12,30,18,.42) 34%,transparent 56%);gap:14px;align-items:flex-start}
+h1{font:400 clamp(52px,9.5vw,118px)/.88 "Saira Stencil One",Impact,sans-serif;margin:0;max-width:5em}
+#title p{margin:0;max-width:25em;font-size:20px;font-weight:500}
+.medals{display:flex;gap:22px;margin:0;padding:0;list-style:none}.medals li{line-height:1.1}.medals b{display:block;font-size:26px;font-weight:700}
+.medals span{font-size:16px;font-weight:500}
+#keys{font-size:16px!important}
+@media(max-width:640px) and (orientation:portrait){#title{background:linear-gradient(0deg,rgba(14,38,22,.94) 30%,rgba(14,38,22,.5) 48%,transparent 58%)}}
+@media(max-height:480px){#title{gap:9px;padding:16px 28px}h1{font-size:52px}#title p{font-size:17px;max-width:19em}.medals b{font-size:21px}.cta{min-height:48px;padding:8px 28px}}
+</style>
+<main id="title">
+  <h1>Red Clay Run</h1>
+  <p>2.4 km of rutted laterite, rock gardens, mud and streams. One 4x4, five gates, and the clock.</p>
+  <ul class="medals" id="medals"></ul>
+  <button class="cta" id="go" disabled>Building the jungle…</button>
+  <p id="keys"></p>
+</main>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px rgba(10,28,14,.75)}
+#clock{position:absolute;left:clamp(12px,2.5vw,30px);top:10px;font-size:clamp(34px,5vw,54px);font-weight:700;line-height:1}
+#split{display:block;font-size:20px;line-height:1.2;min-height:24px}
+#route{position:absolute;left:50%;transform:translateX(-50%);top:10px;width:min(46vw,560px);height:52px;overflow:visible}
+#note{position:absolute;left:50%;top:78px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--leaf);text-shadow:none;border-radius:4px;padding:6px 18px 6px 10px;font-size:23px;line-height:1.1;white-space:nowrap}
+#note.hot{background:var(--clay)}#note svg{width:38px;height:38px}#note small{display:block;font-size:16px;font-weight:500}
+#speed{position:absolute;right:clamp(14px,3vw,36px);bottom:14px;font-size:clamp(54px,8vw,92px);font-weight:700;line-height:.8;text-align:right}
+#speed small{font-size:19px;font-weight:600;margin-left:6px}
+#dash{position:absolute;left:clamp(12px,2.5vw,30px);bottom:16px;display:flex;gap:14px;align-items:center}#dash svg{width:74px;height:76px;overflow:visible;filter:drop-shadow(0 1px 2px rgba(10,28,14,.7))}
+#gear{font-size:40px;line-height:.9;display:block}.bar{width:104px;height:7px;background:rgba(18,48,31,.75);border-radius:2px;overflow:hidden;margin:6px 0 8px}.bar i{display:block;height:100%;background:var(--sun);transform-origin:0 50%;transform:scaleX(.15)}
+#range{pointer-events:auto;background:rgba(18,48,31,.82);min-width:104px;min-height:44px;border-radius:4px;font-size:19px;padding:4px 10px;text-shadow:none}#range.on{background:var(--sun);color:#1b2412}
+.touch #dash{left:50%;transform:translateX(-50%);bottom:14px}.touch #dash svg{width:52px;height:54px}.touch #gear{font-size:28px}.touch .bar{margin:4px 0 6px}
+#tools{position:absolute;right:clamp(10px,2vw,26px);top:10px;display:flex;gap:8px;pointer-events:auto}
+#tools button{width:46px;height:46px;border-radius:4px;background:rgba(18,48,31,.82);display:grid;place-items:center}#tools svg{width:24px;height:24px}
+#big{position:absolute;left:0;right:0;top:34%;text-align:center;font:400 clamp(80px,17vw,190px)/1 "Saira Stencil One",Impact,sans-serif}
+#rescue{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);pointer-events:auto;white-space:nowrap}
+#touch{display:none}
+#touch button{position:absolute;pointer-events:auto;touch-action:none;background:rgba(18,48,31,.62);display:grid;place-items:center;border-radius:12px;font-size:20px}
+#touch button.on{background:var(--sun);color:#1b2412}#touch svg{width:38px;height:38px}
+.touch #touch{display:block}
+#tl,#tr{left:16px;bottom:22px;width:88px;height:96px}#tr{left:114px}#tg,#tb{right:16px;bottom:22px;width:92px;height:128px}#tb{right:118px;width:84px;height:88px}
+.touch #speed{right:auto;left:clamp(12px,2.5vw,30px);bottom:auto;top:76px;font-size:38px;text-align:left}
+@media(max-width:640px) and (orientation:portrait){#route{top:92px;width:88vw}#note{top:158px}#tl,#tr{width:78px;bottom:34px}#tr{left:102px}#tg{width:80px;bottom:34px}#tb{right:104px;width:72px;bottom:34px}.touch #speed{top:auto;bottom:182px;left:20px;font-size:52px}.touch #dash{bottom:172px;left:auto;right:16px;transform:none}}
+@media(max-height:480px){.touch #dash{left:16px;transform:none;bottom:130px}#note{top:66px;font-size:20px;padding-block:3px}#note svg{width:30px;height:30px}}
+</style>
+<section id="hud" hidden>
+  <div id="clock" class="num"><span id="time">0:00.0</span><span id="split"></span></div>
+  <svg id="route" viewBox="0 0 560 52" aria-hidden="true"></svg>
+  <div id="note" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path id="arrow"/></svg><span><span id="ntext"></span><small id="ndist" class="num"></small></span></div>
+  <div id="tools">
+    <button id="mute" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="waves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  </div>
+  <div id="big" aria-live="assertive"></div>
+  <button id="rescue" class="cta" hidden>Back to the road</button>
+  <div id="speed" class="num"><span id="kmh">0</span><small>km/h</small></div>
+  <div id="dash">
+    <svg viewBox="0 0 64 66" aria-hidden="true"><g id="tilt"><path d="M32 14V52M14 20H50M14 48H50" stroke="#fbf0d2" stroke-width="3" fill="none"/><rect x="24" y="24" width="16" height="20" rx="3" fill="#fbf0d2"/><g stroke="#fbf0d2" stroke-width="2"><rect id="w0" x="6" y="12" width="9" height="16" rx="2"/><rect id="w1" x="49" y="12" width="9" height="16" rx="2"/><rect id="w2" x="6" y="40" width="9" height="16" rx="2"/><rect id="w3" x="49" y="40" width="9" height="16" rx="2"/></g></g></svg>
+    <div><b id="gear" class="num">1</b><div class="bar"><i id="rpm"></i></div><button id="range" aria-label="Switch between high range and low range with locked diffs">4H</button></div>
+  </div>
+  <div id="touch">
+    <button id="tl" aria-label="Steer left"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 3v18L4 12z"/></svg></button>
+    <button id="tr" aria-label="Steer right"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 3v18l12-9z"/></svg></button>
+    <button id="tb">Brake</button><button id="tg">Gas</button>
+  </div>
+</section>
+
+<style>
+#panel{position:fixed;inset:0;display:grid;place-items:center;background:rgba(12,34,20,.55);padding:16px;overflow:auto}
+#card{background:var(--leaf);width:min(100%,440px);padding:26px 28px;border-radius:6px}
+#card h2{font:400 clamp(34px,8vw,50px)/1 "Saira Stencil One",Impact,sans-serif;margin:0 0 6px}
+#ptime{font-size:56px;font-weight:700;line-height:1.05}#psub{margin:0 0 12px;font-size:19px;font-weight:500}
+#card table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:18px;font-weight:500}#card td{padding:3px 0}#card td+td{text-align:right}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+@media(max-height:480px){#card{width:min(100%,560px);padding:14px 22px}#ptime{font-size:38px}#card table{margin-bottom:8px;font-size:16px}#card td{padding:0}#psub{margin-bottom:4px}}
+</style>
+<div id="panel" hidden><div id="card" role="dialog" aria-labelledby="phead"><h2 id="phead"></h2><div id="ptime" class="num"></div><p id="psub"></p><table class="num" id="psplits"></table><div class="row"><button class="cta" id="pgo"></button><button class="flat" id="pagain">Restart</button></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="rocks.js"></script><script src="shapes.js"></script><script src="world.js"></script><script src="car.js"></script><script src="car3d.js"></script><script src="scene.js"></script><script src="sound.js"></script><script src="game.js"></script>
+</body></html>

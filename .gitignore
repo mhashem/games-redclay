@@ -1,0 +1,11 @@
+node_modules/
+test-results/
+tools/bake/scans/
+tools/bake/raw/
+tools/bake/*.npz
+tools/bake/*.npy
+tools/bake/*.png
+tools/bake/*.so
+tools/bake/simp.json
+__pycache__/
+.DS_Store
