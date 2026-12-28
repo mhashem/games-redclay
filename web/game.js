@@ -161,7 +161,7 @@
   addEventListener('blur', drop); document.addEventListener('visibilitychange', () => { if (document.hidden) { drop(); pause(); } });
   // Pedals: how far up you press is how hard you press
   for (const [id, k] of [['tg', 'g'], ['tb', 'b']]) {
-    const b = $(id), press = e => { const r = b.getBoundingClientRect(), v = clamp(1.12 - (e.clientY - r.top) / r.height, .12, 1); pad[k] = v; b.style.setProperty('--p', v.toFixed(2)); }, up = () => { pad[k] = 0; b.style.setProperty('--p', 0); };
+    const b = $(id), press = e => { const r = b.getBoundingClientRect(), v = clamp(1.12 - (e.clientY - r.top) / r.height, .12, 1); pad[k] = v; if (k === 'b') game.crawl = 0; b.style.setProperty('--p', v.toFixed(2)); }, up = () => { pad[k] = 0; b.style.setProperty('--p', 0); };
     b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { } press(e); }); b.addEventListener('pointermove', e => { if (b.hasPointerCapture(e.pointerId)) press(e); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, up); b.addEventListener('contextmenu', e => e.preventDefault());
   }
   // Steering wheel: grab it anywhere and turn. It comes back by itself, faster when the truck is rolling
