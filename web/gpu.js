@@ -62,8 +62,8 @@
         ${shadow ? '' : 'vW=w.xyz;vN=wn;'}gl_Position=viewProjection*w;}`;
       const fs = `${HEAD}${vary}${NOISY}${AIR}${BUMP}${LIGHT(!opt.mobile)}${SURF}${Object.keys(tex).map(t => `uniform sampler2D ${t};`).join('')}${Object.entries(uni).map(([n, v]) => `uniform ${Array.isArray(v) ? 'vec' + v.length : 'float'} ${n};`).join('')}${k.head || ''}
         void main(){vec3 n=normalize(vN),v=normalize(eye-vW);${k.two ? 'if(!gl_FrontFacing)n=-n;' : ''}vec3 g=n;float al=1.;${k.surf}
-        float sun=${k.sun || 'sunAt(vW,g)'};vec3 c=${k.lit || 'lit(n,g,v,sun)'};${k.end || ''}c=addHaze(c,vW-eye);gl_FragColor=vec4(c,al);}`;
-      const setup = (m, shadow) => { m.backFaceCulling = !(k.two || shadow); m.onBindObservable.add(mesh => G.bind(m.getEffect(), mesh, k, shadow)); all.push(m); return m; };
+        float sun=${k.sun || 'sunAt(vW,g)'};vec3 c=${k.lit || 'lit(n,g,v,sun)'};${k.end || ''}${k.raw ? '' : 'c=addHaze(c,vW-eye);'}gl_FragColor=vec4(c,al);}`;
+      const setup = (m, shadow) => { m.backFaceCulling = !(k.two || shadow); m.sideOrientation = B.Material.CounterClockWiseSideOrientation; m.onBindObservable.add(mesh => G.bind(m.getEffect(), mesh, k, shadow)); all.push(m); return m; };
       const texs = Object.keys(tex), mk = (nm, v, f, blend, tx) => new B.ShaderMaterial(nm, scene, { vertexSource: v, fragmentSource: f }, { attributes: at, uniforms: [...SHARED, ...Object.keys(uni)], samplers: tx, needAlphaBlending: blend });
       const m = setup(mk(name, vs(false), fs, !!k.blend, ['nz', 'skyT', 'shA', 'shB', ...texs]), false);
       if (k.blend) { m.disableDepthWrite = true; if (k.blend === 2) m.alphaMode = B.Constants.ALPHA_COMBINE; } if (k.lift) { m.zOffset = -k.lift; m.zOffsetUnits = -k.lift * 2; }
@@ -77,7 +77,7 @@
   // ---------- Pictures ----------
   const FILES = ['cards_c', 'cards_n', 'plants_c', 'plants_n', 'clay_c', 'clay_n', 'grit_c', 'mud_c', 'mud_n', 'litter_c', 'litter_n', 'moss_c', 'bark_c', 'bark_n', 'sky'], EDGE = new Set(['cards_c', 'cards_n', 'plants_c', 'plants_n']);
   let engine = null, shelf = null; // one graphics engine for the life of the page; pictures live in a scene of their own
-  function start(canvas) { if (engine) return engine; if (!B.Engine.isSupported()) throw new Error('webgl'); engine = new B.Engine(canvas, false, { powerPreference: 'high-performance', stencil: false, depth: false, alpha: false, audioEngine: false, preserveDrawingBuffer: false }, false); if (engine.webGLVersion < 2) throw new Error('webgl'); shelf = new B.Scene(engine); return engine; }
+  function start(canvas) { if (!B) throw new Error('babylon'); if (engine) return engine; if (!B.Engine.isSupported()) throw new Error('webgl'); engine = new B.Engine(canvas, false, { powerPreference: 'high-performance', stencil: false, depth: false, alpha: false, audioEngine: false, preserveDrawingBuffer: false }, false); if (engine.webGLVersion < 2) throw new Error('webgl'); shelf = new B.Scene(engine); return engine; }
   function load(progress) {
     const out = {}; let done = 0;
     return Promise.all(FILES.map(f => new Promise((ok, no) => { const t = new B.Texture('img/' + f + '.webp', shelf, { noMipmap: false, invertY: true, samplingMode: B.Texture.TRILINEAR_SAMPLINGMODE, useSRGBBuffer: !f.endsWith('_n'), onLoad: () => { out[f] = t; progress(++done / FILES.length); ok(); }, onError: () => no(new Error('img/' + f)) }); t.anisotropicFilteringLevel = 8; if (EDGE.has(f)) t.wrapU = t.wrapV = B.Texture.CLAMP_ADDRESSMODE; if (f === 'sky') { t.wrapV = B.Texture.CLAMP_ADDRESSMODE; t.anisotropicFilteringLevel = 1; } }))).then(() => out);
@@ -115,7 +115,7 @@
   // ---------- One frame ----------
   function frame(scene, opt) {
     const G = { noise: noise(), sky: skyTex, eye: [0, 0, 0], clk: [0, 0, 0, 0], carAt: [0, 0, 0, 0], shade: [0, 0], shK: [0, 0, 1, 0], paint: [.6, .3, .1], lamps: [0, 0, 0, 0], mudK: [.16, 0], post: 2, shadows: true }, V3 = (a) => new B.Vector3(a[0], a[1], a[2]);
-    const cam = new B.FreeCamera('eye', B.Vector3.Zero(), scene); cam.minZ = .2; cam.maxZ = 700; cam.inputs.clear(); scene.activeCamera = cam; scene.autoClear = true; scene.clearColor = new B.Color4(0, 0, 0, 1); scene.skipPointerMovePicking = true; scene.skipPointerDownPicking = scene.skipPointerUpPicking = true; scene.blockMaterialDirtyMechanism = true; scene.autoClearDepthAndStencil = true;
+    const cam = new B.FreeCamera('eye', B.Vector3.Zero(), scene); cam.minZ = .2; cam.maxZ = 700; cam.inputs.clear(); cam.layerMask = 0x0FFFFFFF & ~(1 << 20); scene.activeCamera = cam; scene.autoClear = true; scene.clearColor = new B.Color4(0, 0, 0, 1); scene.skipPointerMovePicking = true; scene.skipPointerDownPicking = scene.skipPointerUpPicking = true; scene.blockMaterialDirtyMechanism = true; scene.autoClearDepthAndStencil = true;
     // Two views from the sun: one tight round the truck, one wide
     const RA = opt.mobile ? 9 : 11, RB = opt.mobile ? 40 : 56, size = [opt.mobile ? 1024 : 2048, opt.mobile ? 1024 : 2560];
     const maps = [RA, RB].map((r, i) => {
@@ -131,7 +131,7 @@
     function aimSun(x, y, z, fx, fz) { maps.forEach((m, i) => { const ah = i ? m.r * .55 : 1.2, k = m.r * 2 / m.px * 4, a = [x + fx * ah, y, z + fz * ah].map(v => Math.round(v / k) * k); if (i) G.shade = [a[0], a[2]]; m.c.position.set(a[0] + SUN[0] * 110, a[1] + SUN[1] * 110, a[2] + SUN[2] * 110); m.c.setTarget(V3(a)); m.c.computeWorldMatrix(true); m.c.getViewMatrix(true).multiplyToRef(m.c.getProjectionMatrix(true), m.M); m.at = a; }); }
 
     // ---------- The film pass ----------
-    const fx = new B.EffectRenderer(engine), U = 'precision highp float;varying vec2 vUV;\n#define u vUV\n', pass = (name, uniformNames, samplerNames, f) => new B.EffectWrapper({ engine, name, useShaderStore: false, fragmentShader: U + f, uniformNames, samplerNames });
+    const fx = new B.EffectRenderer(engine), U = 'precision highp float;varying vec2 vUV;\n#define u vUV\n', pass = (name, uniformNames, samplerNames, f) => new B.EffectWrapper({ engine, name, useShaderStore: false, fragmentShader: U + f, uniformNames: ['scale', ...uniformNames], samplerNames });
     const pAO = pass('ao', ['pinv', 'proj', 'res'], ['d'], `uniform highp sampler2D d;uniform mat4 pinv,proj;uniform vec2 res;
       vec3 P(vec2 q){vec4 p=pinv*vec4(q*2.-1.,texture2D(d,q).r*2.-1.,1.);return p.xyz/p.w;}
       void main(){vec3 p=P(u);if(-p.z>70.){gl_FragColor=vec4(1.);return;}vec2 e=1./res;vec3 a=P(u+vec2(e.x,0.))-p,b=p-P(u-vec2(e.x,0.)),c=P(u+vec2(0.,e.y))-p,g=p-P(u-vec2(0.,e.y));vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(g.z)?c:g));
@@ -159,7 +159,7 @@
       T.main = new B.RenderTargetTexture('main', { width: W, height: H }, scene, { generateMipMaps: false, type: HF, samplingMode: 2, generateDepthBuffer: true, doNotChangeAspectRatio: true }); T.main.createDepthStencilTexture(0, false, false, 4); T.main.samples = 4; if (T.main.renderTarget) T.main.renderTarget.resolveMSAADepth = G.post > 1; cam.outputRenderTarget = T.main;
       if (G.post > 1) { const q = hi ? 2 : 4; T.ray = tgt(Math.ceil(W / q), Math.ceil(H / q)); if (hi) T.ao = tgt(W >> 1, H >> 1, 0); } T.b1 = tgt(W >> 2, H >> 2); T.b2 = tgt(W >> 4, H >> 4);
     }
-    const run = (p, to, set) => { p.onApplyObservable.clear(); p.onApplyObservable.add(() => set(p.effect)); fx.render(p, to); }, inv = new B.Matrix(), ip = new B.Matrix();
+    const run = (p, to, set) => { p.onApplyObservable.clear(); p.onApplyObservable.add(() => { p.effect.setFloat2('scale', 1, 1); set(p.effect); }); fx.render(p, to); }, inv = new B.Matrix(), ip = new B.Matrix();
     let lens = [.9, 1, 0]; // field of view, shape of the screen, lift
     function look(eye, at, fov, lift) { G.eye = [eye.x, eye.y, eye.z]; cam.position.set(eye.x, eye.y, eye.z); cam.setTarget(new B.Vector3(at.x, at.y, at.z)); const p = B.Matrix.PerspectiveFovRH(fov * Math.PI / 180, W / H, cam.minZ, cam.maxZ, engine.isNDCHalfZRange), m = p.asArray().slice(); m[9] -= 2 * lift; cam.freezeProjectionMatrix(B.Matrix.FromArray(m)); lens = [fov, W / H, lift]; }
     function render(dt, t, speed) {
@@ -170,13 +170,13 @@
       run(pEye, eyes[1], e => { e.setTexture('t', main); tx(e, 'p', eyes[0]); e.setFloat('k', fresh ? 1 : 1 - Math.exp(-1.3 * Math.max(dt, .001))); }); eyes.reverse(); fresh = false;
       run(pOut, null, e => { e.setTexture('t', main); tx(e, 'a', T.ao || T.b1); tx(e, 'b', T.b1); tx(e, 'c', T.b2); tx(e, 'r', ray ? T.ray : T.b1); tx(e, 'ex', eyes[0]); e.setFloat2('e', 2 / W, 2 / H); e.setFloat2('k', T.ao ? 1 : 0, G.post > 0 ? 1 : 0); e.setFloat2('re', ray ? 1 / T.ray.width : 0, ray ? 1 / T.ray.height : 0); e.setFloat2('px', 1 / W, 1 / H); e.setFloat('tm', t); e.setFloat('sp', speed); });
     }
-    return Object.assign(G, { cam, maps, look, render, aimSun, size: size2, snap() { fresh = true; }, get lens() { return lens; }, get rays() { return !!T.ray; }, dispose() { for (const p of passes) p.dispose(); fx.dispose(); for (const k of ['ao', 'ray', 'b1', 'b2']) T[k]?.dispose(); T.main?.dispose(); for (const e of eyes) e.dispose(); } });
+    return Object.assign(G, { cam, maps, look, render, aimSun, size: size2, passesReady: () => passes.every(p => p.effect.isReady()), snap() { fresh = true; }, get lens() { return lens; }, get rays() { return !!T.ray; }, dispose() { for (const p of passes) p.dispose(); fx.dispose(); for (const k of ['ao', 'ray', 'b1', 'b2']) T[k]?.dispose(); T.main?.dispose(); for (const e of eyes) e.dispose(); } });
   }
 
   // Hand a shape to the graphics card. g: {p, n, i, u, c, ...extra: [numbers, how many per corner]}
   function mesh(scene, name, g, mat, extra = {}) {
     const m = new B.Mesh(name, scene), d = new B.VertexData(); d.positions = g.p; d.normals = g.n; d.indices = g.i || Uint32Array.from({ length: g.p.length / 3 }, (_, k) => k); if (g.u && g.u.length) d.uvs = g.u; d.applyToMesh(m, false); if (g.c && g.c.length) m.setVerticesData('tone', g.c, false, 3); for (const k in extra) m.setVerticesData(k, extra[k][0], false, extra[k][1]);
-    m.material = mat.m; m.isPickable = false; m.doNotSyncBoundingInfo = true; m.alwaysSelectAsActiveMesh = false; m.metadata = { mat }; return m;
+    m.material = mat.m; m.isPickable = false; m.alwaysSelectAsActiveMesh = false; m.metadata = { mat }; return m;
   }
   window.GPU = { start, load, noise, skyPicture, maker, frame, mesh, SUN, HAZE, f4, AIR, get engine() { return engine; }, TURN };
 })();

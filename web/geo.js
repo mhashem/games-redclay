@@ -52,6 +52,7 @@
   class Mesh3 {
     constructor(p = [], n = [], i = null, u = []) { this.p = p; this.n = n; this.i = i; this.u = u; this.c = []; }
     get count() { return this.p.length / 3; }
+    tint(c) { this.c = c; return this; }
     clone() { const g = new Mesh3(this.p.slice(), this.n.slice(), this.i && this.i.slice(), this.u.slice()); g.c = this.c.slice(); return g; }
     flat() { if (!this.i) return this; const g = new Mesh3(); const pull = (a, k) => { const o = []; if (a.length) for (const j of this.i) for (let q = 0; q < k; q++) o.push(a[j * k + q]); return o; }; g.p = pull(this.p, 3); g.n = pull(this.n, 3); g.u = pull(this.u, 2); g.c = pull(this.c, 3); return g; }
     each(f) { const { p } = this; for (let i = 0; i < p.length; i += 3) { const q = f(p[i], p[i + 1], p[i + 2], i / 3); p[i] = q[0]; p[i + 1] = q[1]; p[i + 2] = q[2]; } return this; }

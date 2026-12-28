@@ -173,11 +173,11 @@
 
   async function boot(saved) {
     try {
-      if (!window.THREE) throw new Error('three'); title(); tex = await Stage.load(p => { $('go').textContent = 'Loading ' + Math.round(p * 100) + '%'; }); $('go').textContent = 'Building the course…'; await new Promise(r => setTimeout(r, 40));
+      title(); if (!window.BABYLON) throw new Error('babylon'); GPU.start($('view')); const solid = Solid.load(); tex = await Stage.load(p => { $('go').textContent = 'Loading ' + Math.round(p * 100) + '%'; }); await solid; $('go').textContent = 'Building the course…'; await new Promise(r => setTimeout(r, 40));
       if (saved && saved.course) { save.course = saved.course; save.truck = saved.truck; } raise(); title(); game.mode = 'title';
       if (saved && saved.t > 0) { Car.place(car, saved.s); Object.assign(car, { mode: saved.gear, low: saved.gear === '4L', health: saved.health }); Object.assign(game, { t: saved.t, splits: saved.splits, tows: saved.tows, done: saved.done }); $('title').hidden = true; $('hud').hidden = false; game.mode = 'race'; pause(); }
       $('go').disabled = false; $('go').textContent = 'Drive'; requestAnimationFrame(loop);
-    } catch (e) { console.error(e); $('go').textContent = !window.THREE || String(e.message).startsWith('img/') ? 'Couldn’t load the game files. Reload to retry.' : 'This device can’t show the 3D view'; }
+    } catch (e) { console.error(e); $('go').textContent = !window.BABYLON || !Solid.ready && !String(e.message).includes('webgl') || String(e.message).startsWith('img/') ? 'Couldn’t load the game files. Reload to retry.' : 'This device can’t show the 3D view'; }
   }
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => car && (game.mode === 'race' || game.mode === 'pause') ? { course: save.course, truck: save.truck, t: game.t, s: car.s, splits: game.splits, gear: car.mode, health: car.health, tows: game.tows, done: game.done } : {});
