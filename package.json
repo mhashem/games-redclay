@@ -1,8 +1,8 @@
 {
   "name": "games-redclay",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Red Clay Run: a realistic 3D 4x4 off-road race in the browser",
+  "description": "Red Clay Run: realistic 3D 4x4 off-road driving in the browser",
   "scripts": {
     "start": "node tools/serve.mjs",
     "check": "node tools/check.mjs",
