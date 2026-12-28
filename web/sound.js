@@ -30,5 +30,6 @@
   }
   window.Sound = { start, update, get on() { return on; }, toggle() { on = !on; if (out) out.gain.setTargetAtTime(on ? .5 : 0, ac.currentTime, .03); return on; }, silence() { if (ac) { eng.gain.setTargetAtTime(0, ac.currentTime, .05); tbG.gain.setTargetAtTime(0, ac.currentTime, .05); grit.gain.setTargetAtTime(0, ac.currentTime, .05); } },
     beep(hi) { tone(hi ? 880 : 440, hi ? 880 : 440, hi ? .6 : .18, .22, 'triangle'); }, gate() { [660, 880, 1100].forEach((f, i) => tone(f, f, .16, .16, 'triangle', i * .08)); }, win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .35, .18, 'triangle', i * .13)); },
+    air(out_) { burst(out_ ? 3800 : 1700, .9, .22); },
     hit(v) { burst(300, .3, Math.min(1.2, v * .09)); tone(110, 40, .22, .4); }, snap() { burst(1500, .5, 1.4); tone(240, 45, .5, .7, 'square'); }, gear() { burst(900, .05, .18); }, refuse() { tone(180, 170, .12, .16, 'square'); }, clunk() { burst(500, .12, .5); tone(150, 80, .09, .3, 'square'); }, land() { burst(180, .25, .7); }, splash() { burst(2600, .7, .6); } };
 })();

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Red Clay Run</title>
-<meta name="claude:search" content="A realistic 3D off-road driving game in the browser, built with Three.js. Choose a truck, then crawl an eleven-obstacle jungle trail of rocks, logs, ruts, steps, mud and a deep ford, using 2H, 4H and 4L, a diff lock and automatic or manual gears while an axle gauge shows the strain. A timed race course is included. Touch steering wheel and pedals, or keyboard.">
+<meta name="claude:search" content="A realistic 3D off-road driving game in the browser, built with Babylon.js and the Jolt physics engine. Choose one of four trucks, two of them built with portals or solid axles and up to 40-inch tyres, then crawl an eleven-obstacle jungle trail of rocks, logs, ruts, steps, mud and a deep ford, using 2H, 4H and 4L, stepped diff locks, tyre pressure, crawl control and automatic or manual gears while an axle gauge shows the strain. A timed race course is included. Touch steering wheel and pedals, or keyboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira+Stencil+One&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,7 @@ h1{font:400 clamp(44px,7.4vw,92px)/.88 "Saira Stencil One",Impact,sans-serif;mar
   <div class="line"><ul id="specs"></ul><div id="paints" role="group" aria-label="Paint"></div></div>
   <p id="goal"></p>
   <button class="cta" id="go" disabled>Loading…</button>
-  <p id="help">Arrows or WASD drive, hold Shift for full gas, Space is the handbrake. 1, 2, 3 pick 2H, 4H, 4L. L locks the axle. Q and E change gear, G swaps automatic and manual. C changes the view, R calls the winch, P pauses.</p>
+  <p id="help">Arrows or WASD drive, hold Shift for full gas, Space is the handbrake. 1, 2, 3 pick 2H, 4H, 4L. L steps the diff locks, T lets air out of the tyres, X sets crawl control. Q and E change gear, G swaps automatic and manual. C changes the view, R calls the winch, P pauses.</p>
 </main>
 
 <style>
@@ -58,19 +58,20 @@ h1{font:400 clamp(44px,7.4vw,92px)/.88 "Saira Stencil One",Impact,sans-serif;mar
 #dash{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(14,34,22,.80);border-radius:8px;padding:8px 12px;text-shadow:none}
 #tach{position:relative;width:104px;height:104px;flex:none}#tach svg{width:100%;height:100%}#tach .ring,#tach .red{fill:none;stroke-width:4;stroke:#6f8a70}#tach .red{stroke:#e2562b;stroke-width:6}#tach .tick{stroke:#fbf0d2;stroke-width:1.6}
 #tach div{position:absolute;inset:0;text-align:center;line-height:1}#gear{position:absolute;left:0;right:0;top:33px;font-size:36px;font-weight:700}#gmode{position:absolute;left:0;right:0;bottom:3px;font-size:13px;font-weight:500}
-#speed{line-height:1;width:58px;text-align:right}#kmh{display:block;font-size:34px;font-weight:700}#speed small{font-size:14px;font-weight:500}#oil{display:block;font-size:13px;margin-top:4px;color:#f3ae24}#oil.bad{color:#ff8a61}
+#speed{line-height:1;width:76px;text-align:right}#kmh{display:block;font-size:34px;font-weight:700}#speed small{font-size:14px;font-weight:500}#oil{display:block;font-size:13px;margin-top:4px;color:#f3ae24}#oil.bad{color:#ff8a61}
 #axles{display:grid;grid-template-columns:auto auto;gap:2px 8px;align-items:center}#axles svg{width:112px;height:42px;overflow:visible}.ax{width:86px;font-size:14px;line-height:1.15}.ax b{float:right}.bar{clear:both;height:8px;background:#0b1c12;border-radius:2px;overflow:hidden;margin-top:3px;position:relative}.bar::after{content:"";position:absolute;left:79%;top:0;bottom:0;width:2px;background:#fbf0d2}.bar i{display:block;height:100%;transform-origin:0 50%;transform:scaleX(0)}
 #verdict{grid-column:1/-1;text-align:center;border-radius:3px;font-size:17px;font-weight:700;line-height:1.35}
-#gearbox{position:absolute;pointer-events:auto;display:flex;gap:6px;align-items:center;text-shadow:none}#gearbox button{min-width:44px;height:44px;border-radius:4px;background:rgba(18,48,31,.86);font-size:18px;padding:0 9px}#gearbox button[aria-pressed=true]{background:var(--sun);color:#1b2412}#gearbox button:disabled{opacity:.5}#gearbox .busy{outline:2px solid var(--cream)}#range{display:flex;gap:4px}#gearbox svg{width:20px;height:20px;display:block;margin:auto}
-#gearbox{left:var(--m);bottom:14px}
+#gearbox{position:absolute;pointer-events:auto;display:flex;gap:6px;align-items:center;text-shadow:none}#gearbox button{min-width:44px;height:44px;border-radius:4px;background:rgba(18,48,31,.86);font-size:18px;padding:0 9px}#gearbox button[aria-pressed=true]{background:var(--sun);color:#1b2412}#gearbox button:disabled{opacity:.5}#gearbox .busy{outline:2px solid var(--cream)}#range{display:flex;gap:4px}#gearbox .two{line-height:1.02;font-size:16px;min-width:62px}.two small{display:block;font-size:13px;font-weight:500}#gearbox svg{width:20px;height:20px;display:block;margin:auto}
+#gearbox{left:var(--m);bottom:14px}html:not(.touch) #dash{left:auto;right:var(--m);transform:none;bottom:14px}
+#tilt{display:flex;gap:8px;font-size:14px;margin-top:5px;justify-content:flex-end}#tilt svg{width:34px;height:20px;overflow:visible}
 /* wheel and pedals */
 #touch{display:none}.touch #touch{display:block}
 #wheel{position:absolute;left:var(--m);bottom:14px;width:var(--w);height:var(--w);pointer-events:auto;touch-action:none;cursor:grab;opacity:.94}#wheel svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
 .pedal{position:absolute;bottom:16px;width:var(--pw);height:var(--ph);pointer-events:auto;touch-action:none;border-radius:8px;background:linear-gradient(0deg,rgba(243,174,36,.88) calc(var(--p,0)*100%),transparent 0),repeating-linear-gradient(0deg,rgba(251,240,210,.20) 0 3px,transparent 3px 13px),rgba(20,30,24,.80);border:2px solid rgba(251,240,210,.34);font-size:16px;display:flex;align-items:flex-end;justify-content:center;padding:0 0 5px}
 #tg{right:var(--m)}#tb{right:calc(var(--m) + var(--pw) + 12px);--ph:calc(clamp(82px,27vmin,150px)*.78)}
-@media(orientation:landscape){.touch #gearbox{left:var(--m);transform:none;bottom:calc(var(--w) + 22px)}.touch #shifters{position:fixed;right:var(--m);bottom:calc(var(--ph) + 24px)}}
-@media(max-height:480px){#note{top:62px;font-size:19px;padding-block:3px}#note small{font-size:15px}#note svg{width:28px;height:28px}#dash{padding:5px 9px;gap:8px;bottom:6px}#tach{width:84px;height:84px}#gear{top:26px;font-size:30px}#axles svg{width:92px;height:33px}.ax{width:76px}#speed{width:50px}#kmh{font-size:28px}#toast{top:33%;font-size:18px}#gearbox button{height:42px}}
-@media(max-width:640px) and (orientation:portrait){#route{top:64px;width:90vw}#note{top:122px;font-size:19px;width:max-content}#dash{bottom:calc(var(--w) + 34px);gap:8px;padding:6px 8px}#axles svg{width:88px;height:32px}.ax{width:72px}#tach{width:86px;height:86px}#gear{top:26px;font-size:30px}#speed{width:48px}#kmh{font-size:27px}#gearbox,.touch #gearbox{bottom:calc(var(--w) + 150px);left:50%;transform:translateX(-50%);width:max-content}}
+@media(orientation:landscape){.touch #gearbox{left:var(--m);transform:none;bottom:calc(var(--w) + 20px);flex-wrap:wrap;width:min(34vw,268px)}.touch #shifters{position:fixed;right:var(--m);bottom:calc(var(--ph) + 24px)}}
+@media(max-height:480px){#note{top:62px;font-size:19px;padding-block:3px}#note small{font-size:15px}#note svg{width:28px;height:28px}#dash{padding:5px 9px;gap:8px;bottom:6px}#tach{width:84px;height:84px}#gear{top:26px;font-size:30px}#axles svg{width:92px;height:33px}.ax{width:76px}#speed{width:70px}#kmh{font-size:28px}#toast{top:33%;font-size:18px}#gearbox button{height:42px}}
+@media(max-width:640px) and (orientation:portrait){#route{top:64px;width:90vw}#note{top:122px;font-size:19px;width:max-content}#dash{bottom:calc(var(--w) + 34px);gap:8px;padding:6px 8px}#axles svg{width:88px;height:32px}.ax{width:72px}#tach{width:86px;height:86px}#gear{top:26px;font-size:30px}#speed{width:66px}#kmh{font-size:26px}#gearbox,.touch #gearbox{bottom:calc(var(--w) + 146px);left:50%;transform:translateX(-50%);width:min(94vw,400px);flex-wrap:wrap;justify-content:center}}
 </style>
 <section id="hud" hidden>
   <div id="clock" class="num"><span id="time"></span><span id="split"></span></div>
@@ -86,7 +87,7 @@ h1{font:400 clamp(44px,7.4vw,92px)/.88 "Saira Stencil One",Impact,sans-serif;mar
   <button id="rescue" class="cta" hidden></button>
   <div id="dash">
     <div id="tach"><svg viewBox="0 0 100 100" aria-hidden="true"><g id="ticks"></g><path id="needle" d="M50 14L48.2 34H51.8Z" fill="#e2562b"/></svg><div><span id="gear" class="num">1</span><span id="gmode">auto</span></div></div>
-    <div id="speed" class="num"><span id="kmh">0</span><small>km/h</small><span id="oil" hidden></span></div>
+    <div id="speed" class="num"><span id="kmh">0</span><small>km/h</small><div id="tilt" aria-label="How far the truck leans"><svg viewBox="0 0 34 20"><path id="lean" d="M4 14H30M9 14V8H25V14" stroke="#fbf0d2" stroke-width="3" fill="none"/></svg><b id="leanv">0°</b></div><span id="oil" hidden></span></div>
     <div id="axles" aria-label="Axle strain">
       <svg viewBox="0 0 120 48" aria-hidden="true"><g id="ax"><path id="abeam" d="M20 24H100" stroke="#8fc46a" stroke-width="7"/><circle cx="60" cy="24" r="8" fill="#fbf0d2"/><g stroke="#fbf0d2" stroke-width="2.5"><rect id="a0" x="5" y="6" width="15" height="36" rx="4"/><rect id="a1" x="100" y="6" width="15" height="36" rx="4"/></g></g></svg>
       <div class="ax">Front<b id="apct" class="num"></b><div class="bar"><i id="abar"></i></div></div>
@@ -97,7 +98,9 @@ h1{font:400 clamp(44px,7.4vw,92px)/.88 "Saira Stencil One",Impact,sans-serif;mar
   </div>
   <div id="gearbox">
     <div id="range" role="group" aria-label="Transfer case"><button data-m="2H">2H</button><button data-m="4H">4H</button><button data-m="4L">4L</button></div>
-    <button id="lock" aria-label="Lock the differential">Lock</button>
+    <button id="lock" class="two" aria-label="Differential locks"><small>Locks</small><span id="lockv">Open</span></button>
+    <button id="psi" class="two" aria-label="Tyre pressure"><small>Tyres</small><span id="psiv" class="num"></span></button>
+    <button id="crawl" class="two" aria-label="Crawl control"><small>Crawl</small><span id="crawlv" class="num">Off</span></button>
     <div id="shifters" style="display:flex;gap:6px"><button id="box" aria-label="Automatic or manual gears">D</button><button id="gdn" aria-label="Lower gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button><button id="gup" aria-label="Higher gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg></button></div>
   </div>
   <div id="touch">
@@ -117,6 +120,6 @@ h1{font:400 clamp(44px,7.4vw,92px)/.88 "Saira Stencil One",Impact,sans-serif;mar
 </style>
 <div id="panel" hidden><div id="card" role="dialog" aria-labelledby="phead"><h2 id="phead"></h2><div id="ptime" class="num"></div><p id="psub"></p><table class="num" id="psplits"></table><div class="row"><button class="cta" id="pgo"></button><button class="flat" id="pagain">Restart</button><button class="flat" id="phome">Truck and event</button></div></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="rocks.js"></script><script src="shapes.js"></script><script src="world.js"></script><script src="vehicles.js"></script><script src="car.js"></script><script src="car3d.js"></script><script src="scene.js"></script><script src="sound.js"></script><script src="game.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js"></script>
+<script src="rocks.js"></script><script src="shapes.js"></script><script src="world.js"></script><script src="vehicles.js"></script><script src="solid.js"></script><script src="car.js"></script><script src="geo.js"></script><script src="gpu.js"></script><script src="bodies.js"></script><script src="car3d.js"></script><script src="scene.js"></script><script src="sound.js"></script><script src="game.js"></script>
 </body></html>

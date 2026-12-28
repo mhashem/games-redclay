@@ -40,7 +40,7 @@
     ['ditch', 1004, 9, 1.0, '4L', 'Slanted ditch', 'Cross it at an angle'],
     ['drop', 1106, 40, 1.8, '4L', 'The big drop', 'First gear, let the engine hold you']
   ];
-  const UP = { ruts: 5.4, steps: 2.6, boulders: 5.2, ditch: 3.8 };
+  const UP = { ruts: 5.4, steps: 2.6, boulders: 4.2, ditch: 3.2 };
   function build(course = 'race', seed = 11) {
     const trail = course === 'trail', N = trail ? 640 : 1240; if (trail) seed = 23;
     const R = rng(seed);
@@ -89,10 +89,10 @@
         Y[i] += d < 0 ? 1.0 * smooth(-16, 0, d) : 1.0 * (1 - smooth(0, 10, d));
       }
       for (const c of climbs) { const d = i * DS - c.s; Y[i] += 7.5 * smooth(-38, -4, d) * (1 - smooth(4, 38, d)); }
-      for (const c of of('climb')) { const d = i * DS - c.s; Y[i] += 11.5 * smooth(-32, -2, d) * (1 - smooth(14, 72, d)); }
+      for (const c of of('climb')) { const d = i * DS - c.s; Y[i] += 8.4 * smooth(-32, 2, d) * (1 - smooth(14, 72, d)); }
       // Holes, steps, boulders and the ditch sit on a slope, where a truck cannot just roll through
       for (const o of obs) if (UP[o.kind]) { const d = i * DS - o.s; Y[i] += UP[o.kind] * smooth(-o.half - 6, o.half + 3, d) * (1 - smooth(o.half + 8, o.half + 42, d)); }
-      for (const c of of('drop')) { const d = i * DS - c.s; Y[i] += 11.5 * smooth(-44, -6, d) * (1 - smooth(2, 32, d)); }
+      for (const c of of('drop')) { const d = i * DS - c.s; Y[i] += 8.6 * smooth(-44, -6, d) * (1 - smooth(0, 34, d)); }
     }
     const fords = [];
     for (const want of trail ? [800] : [800, 1720]) {
@@ -177,7 +177,7 @@
     // Rocks bedded in the road. Shape comes from the scanned rocks' own height maps.
     const RK = root.ROCKS || (typeof require === 'function' ? require('./rocks.js').ROCKS : null), RN = RK ? RK.n : 0;
     const stones = [], walls = [], STEPS = [[-8, 0.32], [-1.5, 0.40], [5, 0.46]], logs = [];
-    for (const o of of('logs')) for (const [q, r0] of [[-6, 0.13], [-1.2, 0.17], [4.2, 0.21]]) { const p = at(o.s + q); logs.push({ s: o.s + q, r: r0, x: p.x, z: p.z, t: p.t }); }
+    for (const o of of('logs')) for (const [q, r0] of [[-6, 0.13], [-1.2, 0.17], [4.2, 0.185]]) { const p = at(o.s + q); logs.push({ s: o.s + q, r: r0, x: p.x, z: p.z, t: p.t }); }
     for (const g of rockAt) {
       if (!RK) break;
       for (let q = -g.half; q < g.half; q += 1.15) for (let a = -3.4; a <= 3.4; a += 1.5) {
@@ -189,9 +189,9 @@
     for (let i = 0; i < 260; i++) { const s = 60 + R() * (LEN - 160), lat = (R() < 0.5 ? -1 : 1) * (2.9 + 2.2 * R()), p = at(s); if (fords.some(f => Math.abs(f.s - s) < 4)) continue; const r0 = 0.1 + 0.2 * R() * R(); stones.push({ s, lat, x: p.x + Math.cos(p.t) * lat, z: p.z - Math.sin(p.t) * lat, kind: R() * (RK ? RK.maps.length : 1) | 0, r: r0, h: r0 * 0.5, turn: R() * 6.283, road: true }); }
     if (trail) {
       const rock = (s, lat, r, h, turn = R() * 6.283) => { const p = at(s); stones.push({ s, lat, x: p.x + Math.cos(p.t) * lat, z: p.z - Math.sin(p.t) * lat, kind: R() * RK.maps.length | 0, r, h, turn, road: true }); };
-      for (const o of of('rocks')) for (let i = 0; i < 26; i++) rock(o.s + (R() * 2 - 1) * o.half, (R() * 2 - 1) * 3.6, 0.8 + 0.45 * R(), 0.34 + 0.15 * R());
+      for (const o of of('rocks')) for (let i = 0; i < 26; i++) rock(o.s + (R() * 2 - 1) * o.half, (R() * 2 - 1) * 3.6, 0.8 + 0.45 * R(), 0.28 + 0.13 * R());
       // Boulders: rows of big rocks with a gap that moves from side to side, and medium rocks in the gap
-      for (const o of of('boulders')) for (let row = 0; row < 6; row++) { const s = o.s - o.half + 3 + row * 5.6, gap = row % 2 ? 0.5 : -0.5; for (const a of [-5.2, -3.6, 3.6, 5.2]) rock(s + (R() - 0.5), a + gap * 0.7 + (R() - 0.5) * 0.4, 1.25 + 0.4 * R(), 0.75 + 0.3 * R()); for (const a of [-0.95, 0.95]) rock(s + (a > 0 ? 1.5 : -0.4), gap + a, 1.05 + 0.2 * R(), 0.46 + 0.10 * R()); rock(s + 2.9, gap * 0.2 + (R() - 0.5), 0.9, 0.24); }
+      for (const o of of('boulders')) for (let row = 0; row < 6; row++) { const s = o.s - o.half + 3 + row * 5.6, gap = row % 2 ? 0.5 : -0.5; for (const a of [-5.2, -3.6, 3.6, 5.2]) rock(s + (R() - 0.5), a + gap * 0.7 + (R() - 0.5) * 0.4, 1.25 + 0.4 * R(), 0.75 + 0.3 * R()); for (const a of [-0.95, 0.95]) rock(s + (a > 0 ? 1.5 : -0.4), gap + a, 0.72 + 0.14 * R(), 0.28 + 0.07 * R()); rock(s + 2.9, gap * 0.2 + (R() - 0.5), 0.8, 0.11); }
       for (const o of of('steps')) for (const [q] of STEPS) for (let a = -4.6; a < 4.8; a += 1.05) rock(o.s + q + 0.35 + (R() - 0.5) * 0.3, a + (R() - 0.5) * 0.4, 0.75 + 0.2 * R(), 0.05 + 0.06 * R());
       for (const f of fords) for (let i = 0; i < 22; i++) rock(f.s + (R() * 2 - 1) * 9, (R() * 2 - 1) * 4.4, 0.6 + 0.4 * R(), 0.16 + 0.12 * R());
       // Boulders on the shoulders keep you on the obstacle
@@ -207,6 +207,15 @@
       return best;
     };
     // Shape finer than the terrain grid: wheel ruts, washboard, lumps, cross-axle holes. Zero past the road's edge.
+    // Prints: the road remembers how far each spot has been pushed down. Rows along the road, columns across it.
+    const PA = 0.15, PB = 0.12, PW = 5.7, PC = Math.ceil(2 * PW / PB) + 1, PR = Math.ceil(LEN / PA) + 1, prints = new Float32Array(PC * PR); let touched = [1e9, -1e9], used = false;
+    const print = (s, lat) => { if (!used) return 0; const u = (lat + PW) / PB, v = s / PA, a = u | 0, b = v | 0; if (u < 0 || v < 0 || a >= PC - 1 || b >= PR - 1) return 0; const f = u - a, g = v - b, q = b * PC + a; return (prints[q] * (1 - f) + prints[q + 1] * f) * (1 - g) + (prints[q + PC] * (1 - f) + prints[q + PC + 1] * f) * g; };
+    // Push the ground under a tyre towards a depth. What is squeezed out stands up as a low wall on both sides.
+    const press = (s, lat, half, depth, k) => { const b0 = Math.max(0, Math.round((s - 0.16) / PA)), b1 = Math.min(PR - 1, Math.round((s + 0.16) / PA)), a0 = Math.max(0, Math.ceil((lat - half - 0.2 + PW) / PB)), a1 = Math.min(PC - 1, Math.floor((lat + half + 0.2 + PW) / PB)); let any = false;
+      for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const q = b * PC + a, d = Math.abs(a * PB - PW - lat), old = prints[q]; if (d < half + 0.03) { if (depth > old) { prints[q] += (depth - old) * k; any = true; } } else if (depth > 0.03) { const lip = -0.22 * depth; if (lip < old && old <= 0) { prints[q] += (lip - old) * k * 0.6; any = true; } } }
+      if (any) { used = true; touched[0] = Math.min(touched[0], b0 * PA); touched[1] = Math.max(touched[1], b1 * PA); } };
+    const fresh = () => { const t = touched; touched = [1e9, -1e9]; return t[1] < t[0] ? null : t; };
+    const heal = () => { if (used) { prints.fill(0); used = false; touched = [1e9, -1e9]; } };
     const wander = s => 0.55 * noise(s / 38, 71);
     const micro = (s, lat, bare) => {
       const u = Math.abs(lat); if (u > 5.7) return 0; const edge = 1 - smooth(trail ? 4.9 : 4.4, 5.7, u), l = lat - wander(s);
@@ -217,7 +226,7 @@
       h += 0.045 * noise(s / 1.7, lat / 1.5) + 0.022 * noise(s / 0.62, lat / 0.62 + 40) + 0.11 * noise(s / 6.5, lat / 5 + 9);
       h += 0.022 * Math.sin(s * 8.4 + 0.7 * noise(s / 3, 1)) * smooth(0.35, 0.7, noise(s / 40, 17)); // washboard
       if (trail) h = features(s, l, lat, h, bare); else for (const t of rutsAt) { const a = Math.abs(s - t.s); if (a < t.half) { tech = 1 - smooth(t.half - 4, t.half, a); const w = Math.sin((s - t.s) * 1.95), lft = Math.exp(-(((l + 0.95) / 0.75) ** 2)), rgt = Math.exp(-(((l - 0.95) / 0.75) ** 2)); h += tech * 0.34 * (w * lft - w * rgt) - 0.08 * tech; } }
-      return h * edge * smooth(4, 30, s);
+      return h * edge * smooth(4, 30, s) - print(s, lat) * edge;
     };
     // Shapes of the trail's obstacles
     function features(s, l, lat, h, bare) {
@@ -225,7 +234,7 @@
         const d = s - o.s, a = Math.abs(d); if (a > o.half + 12) continue; const inn = 1 - smooth(o.half - 4, o.half, a);
         if (o.kind === 'ruts') { const w = Math.sin(d * 0.94), L = Math.exp(-(((l + 0.9) / 0.72) ** 2)), Rr = Math.exp(-(((l - 0.9) / 0.72) ** 2)); h += inn * (0.45 * (w * L - w * Rr) - 0.16); }
         else if (o.kind === 'steps') { let up = 0; for (const [q, k] of STEPS) up += k * smooth(q - 0.16, q + 0.16, d + 0.25 * noise(lat / 1.3, q + 60)); h += up * (1 - smooth(8, 24, d)); }
-        else if (o.kind === 'ditch') { const c = d + 0.62 * l; h -= 0.78 * Math.exp(-((c / 0.95) ** 2)) * inn; h += 0.12 * (Math.exp(-(((c - 2) / 0.9) ** 2)) + Math.exp(-(((c + 2) / 0.9) ** 2))) * inn; }
+        else if (o.kind === 'ditch') { const c = d + 0.62 * l; h -= 0.55 * Math.exp(-((c / 1.05) ** 2)) * inn; h += 0.05 * (Math.exp(-(((c - 2) / 0.9) ** 2)) + Math.exp(-(((c + 2) / 0.9) ** 2))) * inn; }
         else if (o.kind === 'climb' || o.kind === 'drop') h += inn * (0.05 * noise(s / 0.9, lat / 0.9 + 12) + 0.09 * noise(s / 2.6, lat / 1.9 + 5));
         else if (o.kind === 'bog') h -= 0.10 * inn;
       }
@@ -284,11 +293,13 @@
     sow('grass', 5, 5.1, 18, 1.9, 0.7, 1.5);
     sow('rock', 0.16, 6.6, 26, 1.7, 0.45, 1.4, 0.8);
     for (const [x, z, sc] of walls) { plants.push(['rock', x, z, sc, R() * 6.283, R()]); const key = Math.floor(x / 8) + ',' + Math.floor(z / 8); if (!trunks.has(key)) trunks.set(key, []); trunks.get(key).push([x, z, 0.8 * sc]); }
+    // Both ends of the road close in with jungle, so nobody sees where the ground stops
+    for (const [s0, dir] of [[2, 1], [LEN - 2, -1]]) { const p = at(s0); for (let i = 0; i < 90; i++) { const back = (3 + 30 * R()) * dir, lat = (R() * 2 - 1) * 36, x = p.x + Math.cos(p.t) * lat + Math.sin(p.t) * back, z = p.z - Math.sin(p.t) * lat + Math.cos(p.t) * back, kind = ['bush', 'bush', 'broad', 'tree', 'banana', 'sapling', 'bush', 'palm', 'giant'][i % 9], sc = kind === 'bush' ? 1.6 + R() : 0.9 + 0.4 * R(); if (clear(x, z) < 4.6) continue; plants.push([kind, x, z, sc, R() * 6.283, R()]); } }
     const trunksNear = (x, z, fn) => { const a = Math.floor(x / 8), b = Math.floor(z / 8); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const l = trunks.get(i + ',' + j); if (l) for (const t of l) fn(t); } };
 
     // The wheel tracks a good driver would take: in the boulder field the pairs of low rocks step left and right, and the truck goes over their tops
     const line = s => { const o = obs.find(o => o.kind === 'boulders'); if (!o || Math.abs(s - o.s) > o.half + 3) return 0; const r = (s - o.s + o.half - 3.3) / 5.6; return -0.5 * Math.cos(Math.PI * clamp(r, -0.5, 5.5)); };
-    return { line, course, obs, logs, grip, rocky, DS, N, HALF, CELL, W, D, x0, z0, X, Z, T, K, Y, H, LAT, S, WET, LEN, START, FINISH, jumps, mud, fords, notes, gates, plants, trunksNear, stones, spots, zones, coord, micro, ground, height, wetAt, at, locate, clear };
+    return { line, print, press, fresh, heal, stoneAt, course, obs, logs, grip, rocky, DS, N, HALF, CELL, W, D, x0, z0, X, Z, T, K, Y, H, LAT, S, WET, LEN, START, FINISH, jumps, mud, fords, notes, gates, plants, trunksNear, stones, spots, zones, coord, micro, ground, height, wetAt, at, locate, clear };
   }
   root.World = { build, rng, noise, clamp, smooth, lerp };
 })(typeof module === 'object' ? module.exports : window);
