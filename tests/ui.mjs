@@ -1,27 +1,34 @@
-// Plays the real page in a real browser: loads it, draws a frame, drives by touch or keyboard, pauses, restarts,
+// Plays the real page in a real browser: loads it, draws every truck, drives by touch or keyboard, uses every control, pauses, restarts,
 // then lets the auto-driver finish the trail and reads the result card. `node tests/ui.mjs phone|desktop`
 import fs from 'node:fs'; import assert from 'node:assert/strict'; import { chromium } from 'playwright'; import { serve } from '../tools/serve.mjs';
 const phone = (process.argv[2] ?? 'phone') === 'phone', OUT = 'test-results'; fs.mkdirSync(OUT, { recursive: true });
-const three = fs.readFileSync(new URL('../node_modules/three/build/three.min.js', import.meta.url)), site = await serve();
+const lib = f => fs.readFileSync(new URL('../node_modules/' + f, import.meta.url)), site = await serve(), libs = { babylonjs: () => lib('babylonjs/babylon.js'), 'jolt-physics': f => lib('jolt-physics/dist/' + f) };
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await (await browser.newContext({ viewport: phone ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: phone, isMobile: phone })).newPage(), errors = [];
 page.setDefaultTimeout(180000); page.on('pageerror', e => errors.push(e.stack)); page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|net::/.test(m.text())) errors.push(m.text()); });
-await page.route('**/three.min.js', r => r.fulfill({ body: three, contentType: 'text/javascript' })); await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+await page.route('https://cdn.jsdelivr.net/npm/**', r => { const [, name, file] = r.request().url().match(/npm\/([\w-]+)@[^/]+\/(?:dist\/)?(.+)$/); r.fulfill({ body: libs[name](file), contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }); }); await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
 const car = () => page.evaluate(() => { const c = redclay.car, g = redclay.game; return { id: c.sp.id, mode: g.mode, v: c.vf, steer: c.steer, throttle: c.throttle, gear: c.gear, range: c.mode, lock: c.lock, s: c.s, t: g.t, splits: g.splits.length, done: g.done, tows: g.tows }; });
 const step = (name, info = '') => console.log('ok', name, info), press = s => phone ? page.tap(s) : page.click(s), shown = id => page.evaluate(id => document.querySelector(id).getAttribute('aria-pressed'), id);
 // Controls must stay on the screen, apart from each other, and in proportion to it
 const layout = () => page.evaluate(() => {
-  redclay.hud(.1); const box = id => { const e = document.getElementById(id); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width ? { id, x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height } : null; }, all = ['clock', 'tools', 'dash', 'range', 'lock', 'shifters', 'wheel', 'tg', 'tb'].map(box).filter(Boolean), bad = [];
+  redclay.hud(.1); const box = id => { const e = document.getElementById(id); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return r.width ? { id, x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height } : null; }, all = ['clock', 'tools', 'dash', 'range', 'lock', 'psi', 'crawl', 'shifters', 'wheel', 'tg', 'tb'].map(box).filter(Boolean), bad = [];
   for (const a of all) { if (a.x < -1 || a.y < -1 || a.r > innerWidth + 1 || a.b > innerHeight + 1) bad.push(a.id + ' is off the screen'); for (const b of all) if (a.id < b.id && a.x < b.r - 1 && b.x < a.r - 1 && a.y < b.b - 1 && b.y < a.b - 1) bad.push(a.id + ' covers ' + b.id); }
   const short = Math.min(innerWidth, innerHeight), W = box('wheel'); if (W && (W.w / short > .4 || W.w < 96)) bad.push('wheel size ' + W.w); return bad;
 });
 try {
   await page.goto(site.url); await page.waitForFunction(() => window.redclay && redclay.game.mode === 'title'); assert.equal(await page.innerText('#go'), 'Drive'); step('loads to the title');
-  await page.evaluate(() => { redclay.game.hold = true; redclay.stage.resize(innerWidth, innerHeight, 1); for (let i = 0; i < 2; i++) redclay.stage.draw(redclay.car, .016, 'title', 3); }); await page.screenshot({ path: `${OUT}/title.png` });
-  assert.deepEqual(errors, [], 'shaders or scripts failed'); step('draws a frame without shader errors');
+  // Draw each truck and look at the picture itself: it must have light, dark and colour in it, and no black holes
+  const picture = view => page.evaluate(async view => {
+    const r = redclay, s = r.stage; r.game.hold = true; s.resize(640, 360, 1); s.view.mode = view; const mode = view ? 'race' : 'title'; await s.ready(r.car, mode); s.draw(r.car, .016, mode, 3); const gl = s.engine._gl, px = new Uint8Array(640 * 360 * 4); gl.readPixels(0, 0, 640, 360, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let sum = 0, sq = 0, black = 0, green = 0; const n = px.length / 4; for (let i = 0; i < px.length; i += 4) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; sum += l; sq += l * l; if (l < 2) black++; if (px[i + 1] > px[i] + 8 && px[i + 1] > px[i + 2] + 8) green++; } const mean = sum / n; return { mean: Math.round(mean), spread: Math.round(Math.sqrt(sq / n - mean * mean)), black: black / n, green: green / n, ...s.stats() };
+  }, view);
+  const quiet = () => page.evaluate(() => { redclay.stage.draw = () => { }; redclay.game.hold = false; }), real = () => page.evaluate(() => { redclay.stage.view.mode = 0; });
+  for (const id of ['ridge', 'atlas', 'mesa', 'clay']) {
+    assert.equal((await car()).id, id); for (const view of phone ? [0] : [0, 4]) { const p = await picture(view); assert.ok(p.mean > 45 && p.mean < 190 && p.spread > 22, id + ' looks wrong: ' + JSON.stringify(p)); assert.ok(p.black < .12, id + ' has black holes: ' + p.black); if (!view) assert.ok(p.green > .12, 'where is the jungle? ' + p.green); if (!view) { await page.evaluate(() => redclay.stage.draw(redclay.car, 0, 'title', 3)); await page.screenshot({ path: `${OUT}/${id}.png` }); step('draws ' + id, JSON.stringify(p)); } }
+    assert.deepEqual(errors, [], 'shaders or scripts failed'); await page.evaluate(() => redclay.pick(1));
+  } await real();
   // CI has no graphics card, so from here only the game runs and the picture is left out
-  const quiet = () => page.evaluate(() => { redclay.stage.renderer.render = () => { }; redclay.game.hold = false; });
-  await quiet(); await press('#next'); assert.equal((await car()).id, 'clay'); assert.match(await page.innerText('#tname'), /Clay/); await press('#prev'); assert.equal((await car()).id, 'ridge'); step('chooses a truck');
+  await quiet(); await press('#next'); assert.equal((await car()).id, 'atlas'); assert.match(await page.innerText('#tname'), /Atlas/); await press('#prev'); assert.equal((await car()).id, 'ridge'); step('chooses a truck');
   await press('#events [data-c=race]'); await page.waitForFunction(() => redclay.game.mode === 'title' && redclay.w.course === 'race'); await press('#events [data-c=trail]'); await page.waitForFunction(() => redclay.game.mode === 'title' && redclay.w.course === 'trail'); await quiet(); assert.deepEqual(errors, []); step('switches between trail and race');
   await press('#go'); await page.waitForFunction(() => redclay.game.mode === 'race'); step('drives off'); assert.deepEqual(await layout(), []);
   await press('#range [data-m="4H"]'); await page.waitForFunction(() => redclay.car.mode === '4H');
@@ -34,7 +41,9 @@ try {
   } else {
     await page.keyboard.down('ArrowUp'); await page.waitForFunction(() => redclay.car.vf > 3); await page.keyboard.down('ArrowLeft'); await page.waitForFunction(() => redclay.car.steer > .1); step('gas and steering held together'); await page.keyboard.up('ArrowLeft'); await page.keyboard.up('ArrowUp');
   }
-  await page.evaluate(() => { const c = redclay.car; for (let i = 0; i < 1200 && c.vf > .3; i++) Car.step(c, { throttle: 0, brake: .6, steer: 0 }, 1 / 120); }); await press('#range [data-m="4L"]'); await page.waitForFunction(() => redclay.car.low); await page.evaluate(() => redclay.hud(.1)); assert.equal(await shown('#range [data-m="4L"]'), 'true'); assert.equal((await car()).lock, true); await press('#lock'); await page.waitForFunction(() => !redclay.car.lock); step('goes to low range, locks and unlocks the axle');
+  await page.evaluate(() => { const c = redclay.car; for (let i = 0; i < 1200 && c.vf > .3; i++) Car.step(c, { throttle: 0, brake: .6, steer: 0 }, 1 / 120); }); await press('#range [data-m="4L"]'); await page.waitForFunction(() => redclay.car.low); await page.evaluate(() => redclay.hud(.1)); assert.equal(await shown('#range [data-m="4L"]'), 'true'); assert.equal((await car()).lock, true); assert.equal(await page.innerText('#lockv'), 'Rear'); await press('#lock'); await page.waitForFunction(() => !redclay.car.lock); step('goes to low range, locks and unlocks the axle');
+  await page.waitForFunction(() => Math.abs(redclay.car.vf) < .3); const before = await page.evaluate(() => redclay.car.psi); await press('#psi'); const after = await page.evaluate(() => redclay.car.psi); assert.notEqual(before, after); await page.waitForFunction(p => document.getElementById('psiv').textContent === Math.round(p) + ' psi', after); step('lets air out of the tyres', before + ' to ' + after + ' psi');
+  await press('#lock'); await press('#crawl'); await page.waitForFunction(() => redclay.game.crawl === 1 && redclay.car.vf > .3); await page.waitForTimeout(1500); const cv = (await car()).v; assert.ok(cv > .2 && cv < .9, 'crawl control holds ' + cv); if (phone) await page.tap('#tb'); else { await page.keyboard.down('ArrowDown'); await page.waitForTimeout(150); await page.keyboard.up('ArrowDown'); } await page.waitForFunction(() => redclay.game.crawl === 0); step('crawl control rolls by itself and lets go at the brake', (cv * 3.6).toFixed(1) + ' km/h');
   await press('#gup'); await page.waitForFunction(() => redclay.car.man); await page.waitForFunction(() => document.getElementById('gmode').textContent === 'manual'); await press('#box'); await page.waitForFunction(() => !redclay.car.man); step('manual gears and back to automatic');
   await press('#pause'); const a = (await car()).t; await page.waitForTimeout(500); assert.equal((await car()).t, a); step('pause stops the clock'); await press('#pgo'); assert.equal((await car()).mode, 'race');
   await press('#pause'); await press('#pagain'); const r = await car(); assert.equal(r.mode, 'race'); assert.ok(r.t < .5); assert.equal(r.range, '2H'); step('restart begins again in two-wheel drive');

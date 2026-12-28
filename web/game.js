@@ -143,7 +143,7 @@
   function loop(now) {
     requestAnimationFrame(loop); if (game.hold || game.mode === 'load') { last = 0; return; }
     const ms = last ? now - last : 16; last = now; watch(ms); const dt = Math.min(.05, ms / 1000);
-    if (!wheel.held && pad.steer) { const back = dt * Math.min(3.2, Math.abs(car.vf) * .75); pad.steer = Math.abs(pad.steer) <= back ? 0 : pad.steer - Math.sign(pad.steer) * back; }
+    if (!wheel.held && pad.steer) { const back = dt * Math.min(3.2, .3 + Math.abs(car.vf) * .75); pad.steer = Math.abs(pad.steer) <= back ? 0 : pad.steer - Math.sign(pad.steer) * back; }
     if (game.mode !== 'pause') { clockT += dt; acc += dt; while (acc >= DT) { tick(DT); acc -= DT; } }
     if (game.mode !== 'title' && (noteTimer += dt) > .04) { hud(noteTimer); noteTimer = 0; }
     if (game.mode !== 'pause') Sound.update(car, game.mode !== 'title'); stage.draw(car, game.mode === 'pause' ? 0 : dt, game.mode === 'title' ? 'title' : 'race', clockT);
