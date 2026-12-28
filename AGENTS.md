@@ -3,7 +3,7 @@
 Read `docs/ARCHITECTURE.md` and `docs/SPEC.md` first.
 
 ## How to work
-- One branch and one pull request per issue. `release/1.0` and tag `v1.0` are the saved first version: do not touch them.
+- One branch and one pull request per issue. `release/1.0` and `release/2.0` are saved versions: do not touch them.
 - Use a separate agent for each issue, another for the review, another for testing after it, and another for issue comments, so each starts with a clean context.
 - CI is a hard gate: merge to `main` only when every job is green. Do not weaken a check to make it pass; if a limit has to move, say why in the pull request.
 
