@@ -1,16 +1,16 @@
 # Red Clay Run
 
-A 3D 4x4 race in the browser: one vehicle, seen from behind, against the clock on 2.4 km of winding red dirt road through jungle. Built with Three.js, no build step.
+Realistic 4x4 driving in the browser: crawl an eleven-obstacle jungle trail with the right gear and healthy axles, or race the clock on 2.4 km of red dirt. Two trucks. Built with Three.js, no build step.
 
-![Rock garden](docs/img/rocks.jpg)
+![Crossing the ditch](docs/img/trail.jpg)
 
 ## Play it locally
 ```
 npm ci
 npm start        # then open http://localhost:8080
 ```
-**Phone:** steer with the left thumb, gas and brake with the right, tap 4H for low range.
-**Keyboard:** arrows or WASD, Space handbrake, L low range with locked diffs, R back to the road, P pause, M sound.
+**Phone:** turn the steering wheel with the left thumb, gas and brake with the right (higher is harder). Buttons for 2H, 4H, 4L, the locker and the gears.
+**Keyboard:** arrows or WASD, Shift full gas, Space handbrake, 1 2 3 range, L locker, Q E gears, G automatic or manual, C view, R winch, P pause, M sound.
 
 ## Test it
 ```
@@ -25,5 +25,6 @@ node tests/ui.mjs phone            # plays the real page; also: desktop
 
 ## More
 - [Rules and numbers of the game](docs/SPEC.md)
+- [The trucks: published, tested and estimated figures](docs/VEHICLES.md)
 - [How the code is laid out, and how the vehicle works](docs/ARCHITECTURE.md)
 - [Where the photo scans come from](docs/ASSETS.md)
